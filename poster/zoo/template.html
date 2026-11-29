@@ -65,6 +65,10 @@ input[type=range]{accent-color:var(--amber);min-width:120px}
 .mcard h3 i{width:14px;height:14px;border-radius:50%;display:inline-block}
 .mcard .full{font-size:13px;color:var(--muted);margin-top:-4px}
 .mcard .k{font-weight:600}
+.mcard details{font-size:13.5px;border-top:1px solid var(--line,#d9dde3);padding-top:6px}
+.mcard summary{cursor:pointer;font-weight:600}
+.mcard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0}
+.mcard dt{color:var(--muted)}.mcard dd{margin:0;font-size:13px}
 .mcard svg{background:var(--panel);border-radius:8px}
 .mcard .pp{font-size:13px;color:var(--muted)}
 details{background:var(--soft);border-radius:10px;padding:10px 14px}
@@ -616,6 +620,23 @@ const INFO={
   tcn:{full:"Temporal Convolutional Network",plain:"Like the CNN, but its filters skip hours (1, 2, 4, 8) so it can look far back cheaply.",think:"Listening for patterns at several time-scales at once.",sees:"all 24 hours, short and long gaps"},
   trf:{full:"Transformer (attention)",plain:"Each hour is a token. A summary token asks every hour how much it matters (attention) and blends them.",think:"A reader who underlines the important hours.",sees:"all 24 hours, choosing which matter"},
   trfw:{full:"Transformer, trained to care about danger",plain:"The same Transformer, but mistakes on dangerous high-dose moments count four times in training.",think:"A student told the hard questions count more.",sees:"like the Transformer, tuned for high doses"}};
+/* architecture and training settings, from src/models.py, train_basic.py, train_temporal.py (24-hour versions shown) */
+const TEMP_TRAIN=[["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.01"],["Dropout","0.3"],["Batch","512 readings"],["Early stopping","patience 10 epochs"],["Gradient clipping","norm 1"]];
+const ARCH={
+  nairas:[["Type","physics model (no learning)"],["Inputs","position, altitude, conditions in space"]],
+  mlp:[["Input","43 numbers (8 position/shield + 35 space weather now)"],["Layers","43 → 128 → 64 → 1"],["Activation","ReLU"],["Dropout","0.7 (best of 23 settings on validation)"],
+       ["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.0001"],["Batch","512 readings"],["Early stopping","patience 15 epochs"],["Output","correction r; dose = NAIRAS + r"]],
+  mlp2:[["Input","43 numbers (same as the MLP)"],["Layers","43 → 128 → 64 → 1"],["Activation","ReLU"],["Dropout","0.1"],
+       ["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.0001"],["Batch","512 readings"],["Early stopping","patience 15 epochs"],["Output","correction r; dose = NAIRAS + r"]],
+  flat:[["Input","24 h × 35 = 840 history values + 8 position/shield = 848"],["Layers","848 → 64 → 32 → 1"],["Activation","ReLU"],...TEMP_TRAIN,["Output","correction r"]],
+  cnn:[["History branch","Conv1d 35 → 16 (kernel 3) → ReLU → Dropout → Conv1d 16 → 16 (kernel 3) → ReLU"],["Summary","mean over 24 h + last hour (16 + 16)"],
+       ["Current branch","8 position/shield → 32 (ReLU)"],["Head","16 + 16 + 32 = 64 → 64 → 1"],...TEMP_TRAIN,["Output","correction r"]],
+  tcn:[["Input layer","1×1 conv: 35 → 16 channels"],["Blocks","4 residual blocks, kernel 3, dilation 1, 2, 4, 8 (causal: past only)"],["Summary","last time step (16)"],
+       ["Current branch","8 position/shield → 32 (ReLU)"],["Head","16 + 32 = 48 → 64 → 1"],...TEMP_TRAIN,["Output","correction r"]],
+  trf:[["Tokens","24 hours, each 35 readings → 16 numbers, + 1 summary token"],["Positions","learned"],["Encoder","2 pre-norm blocks, 4 attention heads, feed-forward 16 → 32 → 16 (GELU)"],
+       ["Current branch","8 position/shield → 32 (ReLU)"],["Head","16 + 32 = 48 → 64 → 1"],["Optimizer","AdamW, learning rate 0.0005"],...TEMP_TRAIN.slice(1),["Output","correction r"]],
+  trfw:[["Network","same as the Transformer"],["Loss","Huber; errors on readings above 15 µSv/h count 4×"],["Optimizer","AdamW, learning rate 0.0005"],...TEMP_TRAIN.slice(1),["Output","correction r"]]};
+function archBox(k){const d=H("details",{});d.innerHTML=`<summary>Architecture and settings</summary><dl>${(ARCH[k]||[]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;return d;}
 function mini(key){
   const svg=el("svg",{viewBox:"0 0 200 64",role:"img","aria-label":"Sketch of how "+M[key].label+" reads the 24 hours"},null),amber=css("--amber"),kp=VM.kp;
   const bx=t=>4+t*8;
@@ -633,6 +654,7 @@ function buildCards(){const host=$("#models");host.innerHTML="";KEYS.forEach(k=>
   card.innerHTML=`<h3><i style="background:${col(k)}"></i>${M[k].label}</h3><div class="full">${i.full}</div>`;card.appendChild(mini(k));
   card.appendChild(H("div",{},`<span class="k">In plain words:</span> ${i.plain}`));card.appendChild(H("div",{},`<span class="k">Think of it as:</span> ${i.think}`));
   card.appendChild(H("div",{class:"pp"},`Sees: ${i.sees} · ${k==="nairas"?"no learned parameters":M[k].params.toLocaleString("en-US")+" parameters"}`));
+  card.appendChild(archBox(k));
   const b=H("button",{class:"pri"},"Run it ▸");b.onclick=()=>pickModel(k,true);card.appendChild(b);host.appendChild(card);});}
 
 /* =============== PLAY 3: guess =============== */
