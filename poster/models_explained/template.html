@@ -263,7 +263,7 @@ ch('mlp','2 · MLP (no history)',[
 ch('direct','3 · MLP, direct',[
  {t:'Same network, same inputs, different target',s:'The direct MLP gets exactly the same 43 inputs and has the same layers. The only difference is what it is trained to output: the dose itself, learned from scratch, instead of the correction to NAIRAS. So comparing the two tests one thing only: does starting from physics help?',
   d(){flowNet(mlpChapter('direct','',true),{gap:1300});}},
- {t:'Its answer, and why it matters',s:`Its output converts straight to a dose: ${M.direct.dose.toFixed(2)} µSv/h. On this one reading it is close to NAIRAS, but over the full test the residual MLP is better (3.740 vs 3.842 µSv/h RMSE) and twice as stable: starting from physics helps.`,
+ {t:'Its answer, and why it matters',s:`Its output converts straight to a dose: ${M.direct.dose.toFixed(2)} µSv/h. On this one reading it is close to NAIRAS, but over the full test the residual MLP is better (3.668 vs 3.761 µSv/h RMSE): starting from physics helps.`,
   d(){flowNet(mlpChapter('direct','',true),{gap:0});convert(560,468,M.direct,dsc,'predicted dose',null,300);}},
 ]);
 
@@ -306,7 +306,7 @@ ch('flat','5 · Flat MLP',[
    const n=el('g');show(n,2600);el('rect',{x:80,y:430,width:840,height:56,rx:8,fill:css('--accent-soft')},n);
    T(100,454,'"ap 17 h ago" and "ap 16 h ago" are unrelated slots to this network: weights +0.036 and −0.029.',{size:13.5,weight:600},n);
    T(100,474,'It cannot reuse what it learned about ap from one hour at another hour.',{size:13,cls:'lbl'},n);}},
- {t:'Its answer',s:`848 inputs → 64 → 32 → 1. Correction ${sg(M.flat.value)} µSv/h, so ${M.flat.dose.toFixed(2)} here. Over the full test it is the worst network (3.909), worse than no history at all (3.740): with so many separate weights it memorizes the training flights. Same data as the Transformer, no time order.`,
+ {t:'Its answer',s:`848 inputs → 64 → 32 → 1. Correction ${sg(M.flat.value)} µSv/h, so ${M.flat.dose.toFixed(2)} here. Over the full test it is the worst network (3.909), worse than no history at all (3.668): with so many separate weights it memorizes the training flights. Same data as the Transformer, no time order.`,
   d(){const h1=topk(M.flat.h1,5).map(([v])=>({v})),h2=topk(M.flat.h2,4).map(([v])=>({v}));
    flowNet([{x:250,title:'inputs',sub:'848 numbers',nodes:FN.terms.map(t=>({v:t.x,name:nice(t.name)})),more:'+843 more'},{x:450,title:'layer 1',sub:'64 neurons',nodes:h1,more:`${M.flat.h1.filter(v=>v>0).length} of 64 on`},{x:620,title:'layer 2',sub:'32 neurons',nodes:h2,more:`${M.flat.h2.filter(v=>v>0).length} of 32 on`},{x:770,title:'output',sub:'correction',nodes:[{v:M.flat.z}],r:20}],{gap:1100});
    convert(560,468,M.flat,corr,'dose',R.N,3400);}},
@@ -363,7 +363,7 @@ ch('trf','8 · Transformer',[
    const ky=410,kh=70;el('polyline',{points:D.raw_kp.map((k,t)=>`${x0+(t+.5)*w},${ky+kh-(k/9)*kh}`).join(' '),fill:'none',stroke:css('--storm'),'stroke-width':2.5});
    T(x0+24*w+8,ky+kh-(8.3/9)*kh+4,'Kp (peak 8.3)',{size:12,fill:css('--storm'),weight:600});
    [['23 h ago',0],['17 h',6],['12 h',11],['6 h',17],['now',23]].forEach(([s2,t])=>T(x0+(t+.5)*w,ky+kh+16,s2,{size:11,anchor:'middle',cls:'lbl'}));}},
- {t:'Weighted summary, and answer',s:`S becomes the weighted mix of all hours: 16 numbers. Joined with the current-time branch: correction ${sg(TF.value)}, so ${TF.dose.toFixed(2)} here. Over the whole storm flight (801 readings) the Transformer is the most accurate model (RMSE 3.84 vs 4.12 for NAIRAS), and over the full test 3.683.`,
+ {t:'Weighted summary, and answer',s:`S becomes the weighted mix of all hours: 16 numbers. Joined with the current-time branch: correction ${sg(TF.value)}, so ${TF.dose.toFixed(2)} here. Over the whole storm flight (801 readings) the Transformer beats NAIRAS and the MLP (RMSE 3.91 vs 4.12 and 4.00; the CNN–MLP 3.90), and over the full test 3.683.`,
   d(){headFlow([{v:TF.s,title:'S 16'},{v:TF.cur,title:'flight now 32'}],TF,0,300);convert(560,468,TF,corr,'dose',R.N,2600);}},
 ]);
 
@@ -371,8 +371,8 @@ ch('summary','Summary',[
  {t:'All six on this reading',s:`Every model starts from the same reading. On this single reading all are 6 to 8 µSv/h too low: the measurement jumps from minute to minute in ways no input explains. Differences between models show up only over many readings, next step.`,
   d(){const ks=[['direct','MLP direct'],['mlp','MLP'],['flat','Flat MLP'],['cnn','CNN–MLP'],['tcn','TCN'],['trf','Transformer']];
    doseBar(140,80,330,[{v:R.N,label:'NAIRAS',color:css('--nairas')}].concat(ks.map(([k,n])=>({v:M[k].dose,label:n,color:css('--accent')}))).concat([{v:R.A,label:'measured',color:css('--meas')}]));}},
- {t:'What decides the winner: thousands of readings',s:'Test RMSE over about 92,000 readings and 18 runs (lower is better). Predicting the correction instead of the dose helps (direct → MLP). Adding history without time order hurts (Flat MLP). Reading history in time order wins (CNN–MLP, TCN, Transformer), with only 7 to 10 thousand weights and seconds of training.',
-  d(){const rows=[['NAIRAS (physics)',4.044,css('--nairas'),'—'],['MLP, direct',3.842,css('--muted'),'no history, predicts the dose · 13,953 weights · 2.5 s'],['MLP (no history)',3.740,css('--muted'),'+ correction target · 13,953 weights · 2.0 s'],['Flat MLP',3.909,css('--meas'),'+ history, no time order · 56,449 weights · 1.8 s'],['CNN–MLP',3.667,css('--accent'),'+ time order · 6,993 weights · 3.3 s'],['TCN',3.679,css('--accent'),'+ time order · 10,337 weights · 8.4 s'],['Transformer',3.683,css('--accent'),'+ time order · 8,961 weights · 28.8 s']];
+ {t:'What decides the winner: thousands of readings',s:'Test RMSE over about 92,000 readings and 18 runs (lower is better). Predicting the correction instead of the dose helps (direct → MLP). Adding history without time order hurts (Flat MLP). Read in time order (CNN–MLP, TCN, Transformer), history ties a well-regularized MLP overall (70% dropout) and helps on high doses (CNN–MLP, TCN), with only 7 to 10 thousand weights and seconds of training.',
+  d(){const rows=[['NAIRAS (physics)',4.044,css('--nairas'),'—'],['MLP, direct',3.761,css('--muted'),'no history, predicts the dose · 13,953 weights · 3.9 s'],['MLP (no history)',3.668,css('--muted'),'+ correction target · dropout 0.7 · 13,953 weights · 4.5 s'],['Flat MLP',3.909,css('--meas'),'+ history, no time order · 56,449 weights · 1.8 s'],['CNN–MLP',3.667,css('--accent'),'+ time order · 6,993 weights · 3.3 s'],['TCN',3.679,css('--accent'),'+ time order · 10,337 weights · 8.4 s'],['Transformer',3.683,css('--accent'),'+ time order · 8,961 weights · 28.8 s']];
    const x0=250,sc=(v)=>(v-3.5)*1080;
    rows.forEach(([n,v,c,why],k)=>{const y=80+k*52;T(x0-12,y+16,n,{size:14,anchor:'end',weight:500});
      const r=el('rect',{x:x0,y,width:0,height:24,fill:c,rx:3});r.style.transition=REDUCE?'none':'width .8s ease';at(150+k*220,()=>r.setAttribute('width',sc(v)));

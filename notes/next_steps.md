@@ -17,10 +17,10 @@ Read `CLAUDE.md` first (rules, pipeline, links). This file is the status and to-
 - Report review (rated ~8/10) → overclaims fixed in report, slides 1/12/16, README, Dose Lab: title now "Temporal Networks";
   weighting "matches the MLP overall" (+0.08 vs unweighted Transformer); residual beats direct clearly for MLP, narrowly for Transformer
 
-## New (2026-11-29): MLP sweep changes one claim
-A tuned no-history MLP (128-64, dropout 0.7, chosen on validation) reaches 3.668, tying the temporal networks overall;
-history still helps on high doses (CNN–MLP/TCN 24 h). See README "MLP architecture sweep". **Decision pending:** update
-report/slides ("temporal networks beat a no-history MLP" → "history helps mainly at high doses") or keep and mention in Q&A.
+## Done (2026-11-29): MLP sweep
+23 MLP settings × 18 runs (`scripts/mlp_sweep.sh`): dropout 0.7 chosen on validation; MLP 3.740 → 3.668, ties the temporal
+networks overall; history helps on high doses (CNN–MLP, TCN). Report (abstract, Table 1 + 2, results, conclusions),
+slides 11/12/13/18 (`poster/deck_mlp_tuned.py`), README, CLAUDE.md, Model Zoo (both MLPs), tutorial, Dose Lab updated.
 
 ## To do (in this order)
 1. **Slides now 18** (added: what the correction relies on; occlusion). Export to PDF from PowerPoint so Claude can check the real render; then check slides 1–18 (they were patched with python-pptx; Claude cannot render them).

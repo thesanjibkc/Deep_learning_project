@@ -307,7 +307,7 @@ function drawCards(){
     ["Token","What one input step is in our Transformer","The 35 space-weather readings at one moment. The 1-hour model sees 12 tokens, the 24-hour model 24."],
     ["Attention","How the model picks important moments","Each token scores every other (query · key), softmax turns scores into weights that sum to 1, and the model takes the weighted average."],
     ["Solar modulation","Why a quiet Sun means more dose","An active Sun's solar wind pushes galactic cosmic rays away. When the Sun is quiet, about 10% more reach Earth."],
-    ["Overfitting","Why bigger models did worse","They memorise the few hundred training flights. Smaller models with dropout and weight decay generalised better."],
+    ["Overfitting","Why bigger models did worse","They memorise the few hundred training flights. Smaller models with dropout and weight decay generalised better: with 70% dropout even the no-history MLP matched the temporal networks overall."],
     ["Flight-separated split","Why we never split by row","Neighbouring rows of one flight are near copies. Keeping each flight in one partition means the test really is unseen flights."],
     ["Lead–lag","What the 24-hour window can catch","Geomagnetic activity about 15 hours earlier relates to the NAIRAS error more than activity at the flight time."]];
   const host=$("#cards");

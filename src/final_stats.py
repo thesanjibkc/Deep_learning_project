@@ -30,6 +30,8 @@ flight = pd.Series([f"{v}|{t[:10]}" for v, t in zip(veh, d["time"])]).factorize(
 MODELS = {   # label -> (results dir, file stem)
     "MLP (no history)": ("results/basic", "MLP_residual"),
     "MLP direct (no history)": ("results/basic", "MLP_direct"),
+    "MLP, dropout 0.1 (no history)": ("results/basic_d0.1", "MLP_residual"),   # before the architecture sweep
+    "MLP direct, dropout 0.1 (no history)": ("results/basic_d0.1", "MLP_direct"),
 }
 for c, w in (("5M", "1 h"), ("1H", "24 h")):
     for stem, lab in (("FlatMLP_residual", "Flat MLP"), ("CNN-MLP_residual", "CNN–MLP"), ("TCN_residual", "TCN"),
@@ -108,6 +110,9 @@ tests = [
     ("Transformer, 24 h", "Flat MLP, 24 h"), ("MLP (no history)", "MLP direct (no history)"),
     ("Transformer + high-dose weight, 24 h", "Transformer, 24 h"),
     ("Transformer + high-dose weight, 1 h", "MLP (no history)"),
+    ("MLP (no history)", "MLP, dropout 0.1 (no history)"), ("TCN, 1 h", "MLP (no history)"),
+    ("CNN–MLP, 1 h", "MLP (no history)"), ("Transformer, 1 h", "MLP (no history)"),
+    ("MLP, dropout 0.1 (no history)", "MLP direct, dropout 0.1 (no history)"),
 ]
 S = pd.DataFrame([compare(m, r, g) for m, r in tests for g in ("all", "high")])
 S.to_csv(OUT / "significance.csv", index=False)

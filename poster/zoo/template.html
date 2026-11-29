@@ -428,7 +428,7 @@ const STAGES={nairas:["1 Inputs","2 Physics","3 Compare"],mlp:["1 Inputs","2 Lay
 for(const k of KEYS)if(k.startsWith("mlp")&&!STAGES[k]){const nh=(M[k].hidden||[128,64]).length;
   STAGES[k]=["1 Inputs",...Array.from({length:nh},(_,i)=>`${i+2} Layer ${i+1}`),`${nh+2} Output`];}
 const nStages=k=>STAGES[k].length;
-const MLP2_NOTE="This MLP has the same layers as the first one; it was trained with 70% dropout instead of 10%, which made it more accurate on unseen flights.";
+const MLP2_NOTE="This is the first version of the MLP: the same layers, trained with only 10% dropout instead of 70%.";
 function snapNear(){let b=0;SN.forEach((s,i)=>{if(Math.abs(s.i-state.pos)<Math.abs(SN[b].i-state.pos))b=i;});return b;}
 function setSnap(b){state.snap=b;ed.alt=ed.rc=null;$("#eA").value=SN[b].alt;$("#eR").value=SN[b].rc;refresh(true);}
 function syncSnap(){const b=snapNear();if(b!==state.snap)setSnap(b);}
@@ -609,8 +609,8 @@ function drawCmp(){
 /* =============== meet the models =============== */
 const INFO={
   nairas:{full:"Physics model",plain:"A physics simulation. It works out the dose from where the aircraft is and conditions in space. No learning.",think:"A weather forecast made from equations.",sees:"its own physics inputs"},
-  mlp:{full:"Multi-Layer Perceptron",plain:"A small stack of layers of simple neurons that mixes numbers together. It only gets the present moment.",think:"A calculator that only looks at right now.",sees:"position, shield, and the 35 readings right now"},
-  mlp2:{full:"Multi-Layer Perceptron, more dropout",plain:"The same no-history network, but during training 70% of its neurons are switched off at random each step (the first MLP: 10%). It was the best of 23 sizes and dropout rates tried on validation flights.",think:"A team that must cope with most members missing, so nobody can memorize alone.",sees:"position, shield, and the 35 readings right now"},
+  mlp:{full:"Multi-Layer Perceptron",plain:"A small stack of layers of simple neurons that mixes numbers together. It only gets the present moment. During training 70% of its neurons are switched off at random each step (dropout), the best of 23 settings tried.",think:"A calculator that only looks at right now.",sees:"position, shield, and the 35 readings right now"},
+  mlp2:{full:"The same MLP, less dropout",plain:"Identical layers, but only 10% of neurons were switched off at random during training (the MLP above: 70%). With so little dropout it memorizes more of the training flights and does worse on new ones.",think:"The same team, but allowed to rely on its stars.",sees:"position, shield, and the 35 readings right now"},
   flat:{full:"MLP fed the whole history",plain:"The same kind of network, but handed all 24 hours as one long list of 840 numbers.",think:"Reading a table by position number, without knowing which cells are neighbours.",sees:"all 24 hours, with no sense of order"},
   cnn:{full:"Convolutional network + MLP",plain:"A small filter slides along the 24 hours looking for local patterns, like a jump in Kp, wherever they occur.",think:"A magnifying glass sliding along a timeline.",sees:"all 24 hours, 3 hours at a time"},
   tcn:{full:"Temporal Convolutional Network",plain:"Like the CNN, but its filters skip hours (1, 2, 4, 8) so it can look far back cheaply.",think:"Listening for patterns at several time-scales at once.",sees:"all 24 hours, short and long gaps"},

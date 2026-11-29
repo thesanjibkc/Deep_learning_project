@@ -24,7 +24,7 @@ def runs(folder, tag):
     return pd.DataFrame(rows)
 
 
-all_ = [runs("results/basic", "h128-64_d0.1 (original)")]
+all_ = [runs("results/basic_d0.1", "h128-64_d0.1 (original)")]
 for d in sorted(glob.glob(str(ROOT / "results/mlp_sweep/h*"))):
     all_.append(runs(Path(d).relative_to(ROOT), Path(d).name))
 df = pd.concat(all_)

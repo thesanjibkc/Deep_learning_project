@@ -2,7 +2,7 @@
 
 Flight: the G-IV flight on 9 Sept 2017 that contains the storm observation (06:24 UTC).
 Split: rotation 231 (train P2, validate P3, test P1), seed 42, so every model is shown on a flight
-it never saw. Models: NAIRAS, MLP, MLP with dropout 0.7 (architecture sweep), Flat MLP, CNN-MLP, TCN, Transformer, Transformer + high-dose weight
+it never saw. Models: NAIRAS, MLP (dropout 0.7), MLP with dropout 0.1 (before the sweep), Flat MLP, CNN-MLP, TCN, Transformer, Transformer + high-dose weight
 (24-hour history).
 
 Writes poster/zoo/zoo_data.json with
@@ -78,9 +78,8 @@ class BasicMLP(nn.Module):
         return self.net(x)
 
 
-# the MLP chosen on validation flights by the architecture sweep (scripts/mlp_sweep.sh, 23 settings):
-# same 128-64 layers, dropout 0.7 instead of 0.1
-MLP2_TAG, MLP2_HIDDEN, MLP2_LABEL = "h128-64_d0.7", (128, 64), "MLP, more dropout"
+# "mlp" is the MLP chosen by the architecture sweep (dropout 0.7); "mlp2" is the first MLP (dropout 0.1), for comparison
+MLP2_DIR, MLP2_HIDDEN, MLP2_LABEL = "results/basic_d0.1", (128, 64), "MLP, dropout 0.1"
 
 
 def load_sd(model, path):
@@ -90,7 +89,7 @@ def load_sd(model, path):
 tdir = ROOT / f"results/temporal_final/1H/rot{ROT}_seed{SEED}"
 wdir = ROOT / f"results/temporal_final_weighted/1H/rot{ROT}_seed{SEED}"
 bdir = ROOT / f"results/basic/rot{ROT}_seed{SEED}"
-b2dir = ROOT / f"results/mlp_sweep/{MLP2_TAG}/rot{ROT}_seed{SEED}"
+b2dir = ROOT / MLP2_DIR / f"rot{ROT}_seed{SEED}"
 nc = Xc.shape[1]
 net = {
     "mlp": load_sd(BasicMLP(43), bdir / "MLP_(residual).pt"),
