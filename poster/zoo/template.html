@@ -1,4 +1,6 @@
+<!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flight Model Zoo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -40,6 +42,10 @@ svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--body);fill:var(--ink)}
 .mono{font-family:var(--mono)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.racegrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start}
+@media (max-width:820px){.racegrid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{margin:0;display:grid;gap:6px;min-width:0}.mapbox h3{margin:0;font-size:16px}
+.maprd{font-family:var(--mono);font-size:13px;color:var(--muted);max-width:none}
 button{font:600 15px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:9px;padding:7px 14px;cursor:pointer}
 button:hover{border-color:var(--ink)}
 button.pri{background:var(--ink);color:var(--panel);border-color:var(--ink)}
@@ -151,9 +157,17 @@ body{overflow-wrap:break-word}
     </div>
     <div class="chips" id="chips"></div>
     <div class="scrollx"><svg id="tl" viewBox="0 0 900 410" role="img" aria-label="Measured dose and every model's prediction along the flight"></svg></div>
-    <div class="board">
-      <div class="sub"><h3>Error so far, all moments (lower is better)</h3><div id="b-all"></div></div>
-      <div class="sub"><h3>Error so far, high-dose moments only (above 15 µSv/h)</h3><div id="b-hi"></div></div>
+    <div class="racegrid">
+      <figure class="mapbox">
+        <h3>Where the plane is</h3>
+        <svg id="map" viewBox="0 0 440 380" role="img" aria-label="Map of the flight track, coloured by measured dose, with the plane's current position"></svg>
+        <p class="maprd" id="mapread"></p>
+        <figcaption class="note">The flight loops from Florida out over the Atlantic, south to Cuba, and back across the Gulf of Mexico. Track coloured by measured dose: orange above 15 µSv/h, dark below; grey dashes are still to come. Coastline: Natural Earth 1:110m.</figcaption>
+      </figure>
+      <div class="board">
+        <div class="sub"><h3>Error so far, all moments (lower is better)</h3><div id="b-all"></div></div>
+        <div class="sub"><h3>Error so far, high-dose moments only (above 15 µSv/h)</h3><div id="b-hi"></div></div>
+      </div>
     </div>
     <p class="note">Click the chart to jump. Error is root-mean-square, in µSv/h, over the part of the flight played so far.</p>
   </section>
@@ -328,7 +342,7 @@ function buildTL(){
   SER.forEach(se=>{se.line=el("polyline",{fill:"none",stroke:se.color,"stroke-width":se.w,"stroke-dasharray":se.dash,"stroke-linejoin":"round","stroke-linecap":"round"},s);
     se.dot=el("circle",{r:se.k==="A"?5.5:4,fill:se.color,stroke:css("--panel"),"stroke-width":1.5},s);});
   SER.cursor=el("line",{y1:TLg.y0,y2:TLg.ay1,stroke:ink,"stroke-width":1,opacity:.35},s);
-  updateTL(true);
+  buildMap();updateTL(true);
 }
 function drawTL(){
   const i=Math.min(n-1,Math.floor(state.pos)),f=state.pos-i;
@@ -337,6 +351,39 @@ function drawTL(){
     se.line.setAttribute("points",pts);se.dot.setAttribute("cx",X(t));se.dot.setAttribute("cy",Y(v));se.cur=v;se.t=t;
     const vis=se.k==="A"||state.vis.has(se.k);se.line.style.display=se.dot.style.display=vis?"":"none";});
   SER.cursor.setAttribute("x1",X(SER[0].t));SER.cursor.setAttribute("x2",X(SER[0].t));
+}
+/* ---- flight map: equirectangular, x scaled by cos(mid latitude); synced to state.pos ---- */
+const CO=D.coast,[lo0,lo1,la0,la1]=CO.bbox,MW=440,MH=380,MP=26;
+const kx=Math.cos((la0+la1)/2*Math.PI/180),msc=Math.min((MW-2*MP)/((lo1-lo0)*kx),(MH-2*MP)/(la1-la0));
+const mox=(MW-(lo1-lo0)*kx*msc)/2,moy=(MH-(la1-la0)*msc)/2;
+const MX=lo=>mox+(lo-lo0)*kx*msc,MY=la=>MH-moy-(la-la0)*msc;
+let MAP={};
+function buildMap(){
+  const s=$("#map");s.innerHTML="";const muted=css("--muted"),line=css("--line");
+  el("rect",{x:MX(lo0),y:MY(la1),width:MX(lo1)-MX(lo0),height:MY(la0)-MY(la1),fill:"none",stroke:line},s);
+  for(let la=Math.ceil(la0/5)*5;la<=la1;la+=5){el("line",{x1:MX(lo0),x2:MX(lo1),y1:MY(la),y2:MY(la),stroke:line,"stroke-dasharray":"2 4"},s);
+    el("text",{x:MX(lo0)+4,y:MY(la)-4,"font-size":11,style:`fill:${muted}`},s,`${la}°N`);}
+  for(let lo=Math.ceil(lo0/5)*5;lo<=lo1;lo+=5){el("line",{x1:MX(lo),x2:MX(lo),y1:MY(la0),y2:MY(la1),stroke:line,"stroke-dasharray":"2 4"},s);
+    el("text",{x:MX(lo)+3,y:MY(la0)-5,"font-size":11,style:`fill:${muted}`},s,`${-lo}°W`);}
+  CO.land.forEach(pg=>el("path",{d:"M"+pg.map(([x,y])=>`${MX(x).toFixed(1)},${MY(y).toFixed(1)}`).join("L")+"Z",fill:css("--soft"),stroke:css("--gray"),"stroke-width":1},s));
+  [["Cuba",-78.6,21.6],["Gulf of Mexico",-84.4,26.2]].forEach(([t,x,y])=>
+    el("text",{x:MX(x),y:MY(y),"text-anchor":"middle","font-size":12,"font-style":"italic",style:`fill:${muted}`},s,t));
+  const P=L.lat.map((la,i)=>[MX(L.lon[i]),MY(la)]);
+  el("polyline",{points:P.map(p=>p.join(",")).join(" "),fill:"none",stroke:css("--gray"),"stroke-width":1.6,"stroke-dasharray":"4 4"},s);
+  MAP.seg=P.slice(1).map((p,j)=>el("line",{x1:P[j][0],y1:P[j][1],x2:p[0],y2:p[1],stroke:L.A[j+1]>15?css("--amber"):css("--ink"),"stroke-width":3.2,"stroke-linecap":"round"},s));
+  const sn=SN[D.storm_snap],si=L.t.findIndex(t=>t>=sn.t);
+  if(si>=0){const [sx,sy]=P[si];el("path",{d:`M${sx},${sy-7}L${sx+7},${sy}L${sx},${sy+7}L${sx-7},${sy}Z`,fill:"none",stroke:col("trf"),"stroke-width":2},s);
+    el("text",{x:sx+10,y:sy-8,"font-size":12,"font-weight":600,style:`fill:${css("--amber")}`},s,"storm moment");}
+  el("text",{x:P[0][0]-8,y:P[0][1]-8,"text-anchor":"end","font-size":12,"font-weight":600,style:`fill:${css("--ink")}`},s,"start");
+  el("text",{x:P[n-1][0]-10,y:P[n-1][1]-8,"text-anchor":"end","font-size":12,"font-weight":600,style:`fill:${css("--ink")}`},s,"end");
+  MAP.P=P;MAP.dot=el("circle",{r:7,fill:css("--ink"),stroke:css("--panel"),"stroke-width":2.5},s);
+}
+function updateMap(){
+  if(!MAP.P||!Number.isFinite(state.pos))return;const i=clamp(Math.floor(state.pos),0,n-1),f=state.pos-i,P=MAP.P;
+  MAP.seg.forEach((g,j)=>g.style.display=j<i?"":"none");
+  const q=i<n-1?[P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f]:P[i];
+  MAP.dot.setAttribute("cx",q[0]);MAP.dot.setAttribute("cy",q[1]);
+  const m=Math.round(L.t[i]);$("#mapread").textContent=`${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")} min in · altitude ${L.alt[i].toFixed(1)} km · Rc ${L.rc[i].toFixed(1)} GV · measured ${L.A[i].toFixed(1)} µSv/h`;
 }
 let lastBoard=0;
 function runRMSE(vals,i,onlyHigh){let s=0,c=0;for(let j=0;j<=i;j++){if(onlyHigh&&L.A[j]<=15)continue;const e=vals[j]-L.A[j];s+=e*e;c++;}return c>=3?Math.sqrt(s/c):null;}
@@ -348,7 +395,7 @@ function drawBoard(){
     $(sel).innerHTML=rows.map(r=>`<div class="brow"><span>${M[r.k].label}</span><span class="bar"><b style="width:${r.v==null?0:r.v/mx*100}%;background:${col(r.k)}"></b></span><span class="n">${r.v==null?"…":f1(r.v)}</span></div>`).join("");});
   $$("#chips .chip .v").forEach(sp=>{const se=SER.find(s=>s.k===sp.dataset.k);sp.textContent=se&&se.cur!=null?f1(se.cur):"";});
 }
-function updateTL(force){drawTL();const now=performance.now();if(force||now-lastBoard>120){drawBoard();lastBoard=now;}
+function updateTL(force){drawTL();updateMap();const now=performance.now();if(force||now-lastBoard>120){drawBoard();lastBoard=now;}
   $("#scrub").value=Math.floor(state.pos);$("#scrub2").value=Math.floor(state.pos);}
 function buildChips(){
   const c=$("#chips");c.innerHTML="";
@@ -357,7 +404,7 @@ function buildChips(){
     b.onclick=()=>{state.vis.has(k)?state.vis.delete(k):state.vis.add(k);b.setAttribute("aria-pressed",state.vis.has(k));updateTL(true);};c.appendChild(b);});
 }
 let last=0;
-function tick(now){if(!state.playing)return;const dt=Math.min(.1,(now-last)/1000);last=now;
+function tick(now){if(!state.playing)return;const dt=Math.min(.1,(now-last)/1000)||0;last=now;
   state.pos=Math.min(n-1,state.pos+dt*14*state.speed);updateTL();syncSnap();
   if(state.pos>=n-1){setPlay(false);updateTL(true);return;}requestAnimationFrame(tick);}
 function setPlay(p){state.playing=p;$("#play").textContent=p?"Pause":"Play";if(p){if(state.pos>=n-1)state.pos=0;last=performance.now();requestAnimationFrame(tick);}}

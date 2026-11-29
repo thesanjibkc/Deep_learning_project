@@ -120,10 +120,28 @@ preds_all = {k: run(k, Z[flight], Xc[flight], Xb[flight], N_ALL[flight]) for k i
 r2 = lambda a: [round(float(x), 2) for x in a]
 line = {"t": r2(minutes[sel]), "A": r2(A_ALL[fl]), "N": r2(N_ALL[fl]),
         "alt": r2(d["static"][fl, 3] / 1000), "rc": r2(d["static"][fl, 6]),
+        "lat": r2(d["static"][fl, 0]), "lon": r2(d["static"][fl, 1]),
         "preds": {k: r2(preds_all[k][sel]) for k in KEYS}}
 rmse = {k: float(np.sqrt(np.mean((preds_all[k] - A_ALL[flight]) ** 2))) for k in KEYS}
 rmse["nairas"] = float(np.sqrt(np.mean((N_ALL[flight] - A_ALL[flight]) ** 2)))
 print("flight RMSE:", {k: round(v, 2) for k, v in rmse.items()})
+
+# ---- coastline for the flight map: Natural Earth 1:110m land (cached by cartopy), clipped to the track + margin
+def coastline(lat, lon, pad=2.5):
+    import cartopy.io.shapereader as shpreader
+    from shapely.geometry import box
+    lo0, lo1, la0, la1 = min(lon) - pad, max(lon) + pad, min(lat) - pad, max(lat) + pad
+    clip, polys = box(lo0, la0, lo1, la1), []
+    for g in shpreader.Reader(shpreader.natural_earth("110m", "physical", "land")).geometries():
+        part = g.intersection(clip)
+        for p in getattr(part, "geoms", [part]):
+            if p.is_empty or p.geom_type != "Polygon":
+                continue
+            polys.append([[round(x, 2), round(y, 2)] for x, y in p.exterior.coords])
+    return {"bbox": [round(lo0, 2), round(lo1, 2), round(la0, 2), round(la1, 2)], "land": polys}
+
+
+coast = coastline(line["lat"], line["lon"])
 
 # ---- snapshots with internals
 n_snap = 16
@@ -170,7 +188,7 @@ out = {
                {"key": "tcn", "label": "TCN", "params": params["tcn"]},
                {"key": "trf", "label": "Transformer", "params": params["trf"]},
                {"key": "trfw", "label": "Transformer, high-dose weight", "params": params["trfw"]}],
-    "vars": SHOW_LABEL, "line": line, "flight_rmse": {k: round(v, 3) for k, v in rmse.items()},
+    "vars": SHOW_LABEL, "line": line, "coast": coast, "flight_rmse": {k: round(v, 3) for k, v in rmse.items()},
     "snaps": snaps, "storm_snap": storm_snap, "weights": WEIGHTS, "sc": SCALERS,
     "fam": fam, "sj": sj, "kp_idx": env.index("Index_Kp"),
 }
