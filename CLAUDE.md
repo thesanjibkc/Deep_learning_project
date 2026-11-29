@@ -54,7 +54,11 @@ To see slides as rendered: user exports PDF from PowerPoint, then `osascript -l 
 When changing text, keep each run's formatting: some text boxes have several runs (e.g. slide 8's equation).
 PowerPoint automation is blocked for Claude, so the user must view the slides; verify text with python-pptx.
 
-## Interactive pages (Artifacts, private until the user shares them)
+## Interactive pages
+Public copies on GitHub Pages (branch `final-project`, root; updates on push): https://thesanjibkc.github.io/Deep_learning_project/poster/{zoo,animation,models_explained,web}/ .
+Slide QR codes (8, 9, 16) point to the Pages Model Zoo; claude.ai Artifacts below are org-only (no public link).
+
+### Artifacts (private until the user shares them)
 | Page | Source | Build | URL |
 |---|---|---|---|
 | How the Six Models Differ (tutorial, real numbers) | `poster/models_explained/` | `python3 scripts/export_tutorial.py && python3 poster/models_explained/build.py` | https://claude.ai/artifact/H5NE4f65zQJuUqFh45hCSn |

@@ -1,4 +1,4 @@
-"""Add 'run the models live' QR codes to the Team 5 deck (slides 8, 9 and 14).
+"""Add 'run the models live' QR codes to the Team 5 deck (slides 8, 9 and 16).
 
 Used by build_deck.py (fresh builds) and run directly to patch an existing, possibly hand-edited deck:
     python3 poster/deck_qr.py [path/to/deck.pptx]
@@ -14,7 +14,7 @@ from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 HERE = Path(__file__).resolve().parent
-ZOO_URL = "https://claude.ai/artifact/XTzA1TvvKFi7pJ45pAKZ9B"   # Flight Model Zoo (share it from the page before the session)
+ZOO_URL = "https://thesanjibkc.github.io/Deep_learning_project/poster/zoo/"   # Flight Model Zoo on GitHub Pages (public, no sign-in)
 NAVY, MUTED = "14213D", "5B6474"
 
 
