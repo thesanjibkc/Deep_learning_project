@@ -73,6 +73,27 @@ the MLP overall while cutting high-dose RMSE by 0.82 µSv/h.
 [Flight Model Zoo](https://claude.ai/artifact/XTzA1TvvKFi7pJ45pAKZ9B) (runs the trained networks live; private links, share from each page).
 Next steps and open items: [`notes/next_steps.md`](notes/next_steps.md).
 
+## MLP architecture sweep (2026-11-29, not yet in the report)
+
+The no-history MLP had been run with fixed settings (128-64, dropout 0.1), while the temporal networks were
+tuned. `scripts/mlp_sweep.sh` tries 23 widths, depths, dropout rates and weight decays (18 runs each,
+selection on **validation** RMSE only); `scripts/mlp_sweep_summary.py` → `results/mlp_sweep/summary.csv`.
+
+| MLP setting | Parameters | Val RMSE | Test RMSE all | Test RMSE A > 15 |
+|---|---|---|---|---|
+| 128-64, dropout 0.1 (report) | 13,953 | 3.725 | 3.740 ± 0.044 | 6.325 |
+| 128-64, dropout 0.0 | 13,953 | 3.806 | 3.871 ± 0.110 | 6.429 |
+| 256-128 / 512-256, dropout 0.1 | 44,289 / 154,113 | 3.764 / 3.753 | 3.792 / 3.769 | 6.381 / 6.347 |
+| 128-64, dropout 0.3 / 0.5 | 13,953 | 3.683 / 3.668 | 3.698 / 3.675 | 6.326 / 6.326 |
+| **128-64, dropout 0.7 (chosen)** | 13,953 | **3.659** | **3.668 ± 0.043** | 6.266 |
+
+More dropout helped, a bigger network did not. The chosen MLP beats the report's MLP in all 18 runs
+(flight bootstrap −0.043, 95% CI −0.063 to −0.021). Against it, the temporal networks are **no longer
+significantly better overall** (CNN–MLP 24 h −0.016, CI −0.040 to +0.011; TCN, Transformer similar), but the
+CNN–MLP and TCN (24 h) **are still better on high doses** (−0.14, CI −0.25 to −0.04; −0.11, CI −0.20 to −0.02),
+and the weighted Transformer still cuts high-dose error (−0.78). `python3 scripts/mlp_sweep_stats.py h128-64_d0.7`
+→ `results/mlp_sweep/significance_h128-64_d0.7.csv`. The Model Zoo shows it as "MLP, more dropout".
+
 ## Data
 
 92,415 ARMAS observations (2013–2023) in three flight-separated partitions P1, P2, P3.

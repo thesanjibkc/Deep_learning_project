@@ -27,10 +27,16 @@ ap.add_argument("--rotation", default="123")
 ap.add_argument("--seed", type=int, default=42)
 ap.add_argument("--epochs", type=int, default=200)
 ap.add_argument("--patience", type=int, default=15)
+ap.add_argument("--hidden", default="128,64", help="hidden layer widths, e.g. 256,128")
+ap.add_argument("--dropout", type=float, default=0.1)
+ap.add_argument("--wd", type=float, default=1e-4, help="AdamW weight decay")
+ap.add_argument("--out", default="results/basic", help="results folder (sweeps use results/mlp_sweep/<tag>)")
+ap.add_argument("--residual-only", action="store_true", help="skip the direct MLP (architecture sweep)")
 args = ap.parse_args()
+HIDDEN = [int(h) for h in args.hidden.split(",")]
 
 tr, va, te = (f"P{c}" for c in args.rotation)
-OUT = Path("results/basic") / f"rot{args.rotation}_seed{args.seed}"
+OUT = Path(args.out) / f"rot{args.rotation}_seed{args.seed}"
 OUT.mkdir(parents=True, exist_ok=True)
 torch.manual_seed(args.seed); np.random.seed(args.seed)
 dev = "mps" if torch.backends.mps.is_available() else "cpu"
@@ -54,11 +60,14 @@ record("NAIRAS V3", N)
 
 # 1) MLP (the 2025 static XGBoost result is cited from the paper, not retrained)
 class MLP(nn.Module):
-    def __init__(self, n_in):
+    """Linear -> ReLU -> Dropout per hidden layer, then Linear -> 1 (default 43 -> 128 -> 64 -> 1)."""
+    def __init__(self, n_in, hidden=(128, 64), p=0.1):
         super().__init__()
-        self.net = nn.Sequential(nn.Linear(n_in, 128), nn.ReLU(), nn.Dropout(0.1),
-                                 nn.Linear(128, 64), nn.ReLU(), nn.Dropout(0.1),
-                                 nn.Linear(64, 1))
+        layers, w = [], n_in
+        for h in hidden:
+            layers += [nn.Linear(w, h), nn.ReLU(), nn.Dropout(p)]
+            w = h
+        self.net = nn.Sequential(*layers, nn.Linear(w, 1))
 
     def forward(self, x):
         return self.net(x).squeeze(-1)
@@ -70,8 +79,8 @@ def train_mlp(X, y, base, name):
     Xt = torch.tensor(sx(X), dtype=torch.float32, device=dev)
     yt = torch.tensor((y - ymu) / ysd, dtype=torch.float32, device=dev)
     itr = torch.tensor(np.where(m["train"])[0], device=dev)
-    model = MLP(X.shape[1]).to(dev)
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
+    model = MLP(X.shape[1], HIDDEN, args.dropout).to(dev)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=args.wd)
     best, best_state, wait, hist = np.inf, None, 0, []
 
     def predict():
@@ -108,7 +117,8 @@ def train_mlp(X, y, base, name):
     torch.save(model.state_dict(), OUT / f"{name.replace(' ', '_')}.pt")
 
 
-train_mlp(X_direct, A, 0 * N, "MLP (direct)")
+if not args.residual_only:
+    train_mlp(X_direct, A, 0 * N, "MLP (direct)")
 train_mlp(X_resid, A - N, N, "MLP (residual)")
 
 res = pd.DataFrame(rows)

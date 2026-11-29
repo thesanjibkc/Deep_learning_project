@@ -2,7 +2,7 @@
 
 Flight: the G-IV flight on 9 Sept 2017 that contains the storm observation (06:24 UTC).
 Split: rotation 231 (train P2, validate P3, test P1), seed 42, so every model is shown on a flight
-it never saw. Models: NAIRAS, MLP, Flat MLP, CNN-MLP, TCN, Transformer, Transformer + high-dose weight
+it never saw. Models: NAIRAS, MLP, MLP with dropout 0.7 (architecture sweep), Flat MLP, CNN-MLP, TCN, Transformer, Transformer + high-dose weight
 (24-hour history).
 
 Writes poster/zoo/zoo_data.json with
@@ -65,13 +65,22 @@ s_b = Scaler().fit(xb[m["train"]]); Xb = s_b(xb).astype(np.float32)
 
 
 class BasicMLP(nn.Module):
-    def __init__(self, n_in):
+    """Same layout as train_basic.py: (Linear, ReLU, Dropout) per hidden layer, then Linear -> 1."""
+    def __init__(self, n_in, hidden=(128, 64)):
         super().__init__()
-        self.net = nn.Sequential(nn.Linear(n_in, 128), nn.ReLU(), nn.Dropout(0.1),
-                                 nn.Linear(128, 64), nn.ReLU(), nn.Dropout(0.1), nn.Linear(64, 1))
+        layers, w = [], n_in
+        for h in hidden:
+            layers += [nn.Linear(w, h), nn.ReLU(), nn.Dropout(0.0)]
+            w = h
+        self.net = nn.Sequential(*layers, nn.Linear(w, 1))
 
     def forward(self, x):
         return self.net(x)
+
+
+# the MLP chosen on validation flights by the architecture sweep (scripts/mlp_sweep.sh, 23 settings):
+# same 128-64 layers, dropout 0.7 instead of 0.1
+MLP2_TAG, MLP2_HIDDEN, MLP2_LABEL = "h128-64_d0.7", (128, 64), "MLP, more dropout"
 
 
 def load_sd(model, path):
@@ -81,16 +90,18 @@ def load_sd(model, path):
 tdir = ROOT / f"results/temporal_final/1H/rot{ROT}_seed{SEED}"
 wdir = ROOT / f"results/temporal_final_weighted/1H/rot{ROT}_seed{SEED}"
 bdir = ROOT / f"results/basic/rot{ROT}_seed{SEED}"
+b2dir = ROOT / f"results/mlp_sweep/{MLP2_TAG}/rot{ROT}_seed{SEED}"
 nc = Xc.shape[1]
 net = {
     "mlp": load_sd(BasicMLP(43), bdir / "MLP_(residual).pt"),
+    "mlp2": load_sd(BasicMLP(43, MLP2_HIDDEN), b2dir / "MLP_(residual).pt"),
     "flat": load_sd(FlatMLP(T, V, nc, width=16, p=0.3), tdir / "FlatMLP_residual.pt"),
     "cnn": load_sd(CNNMLP(T, V, nc, width=16, p=0.3), tdir / "CNN-MLP_residual.pt"),
     "tcn": load_sd(TCN(T, V, nc, width=16, p=0.3), tdir / "TCN_residual.pt"),
     "trf": load_sd(Transformer(T, V, nc, width=16, p=0.3), tdir / "Transformer_residual.pt"),
     "trfw": load_sd(Transformer(T, V, nc, width=16, p=0.3), wdir / "Transformer_residual.pt"),
 }
-KEYS = ["mlp", "flat", "cnn", "tcn", "trf", "trfw"]
+KEYS = ["mlp", "mlp2", "flat", "cnn", "tcn", "trf", "trfw"]
 params = {k: sum(p.numel() for p in net[k].parameters()) for k in KEYS}
 f32 = lambda a: torch.tensor(np.asarray(a), dtype=torch.float32)
 
@@ -98,7 +109,7 @@ f32 = lambda a: torch.tensor(np.asarray(a), dtype=torch.float32)
 def run(key, z, xc, xb_, n):
     """Standardized forward -> predicted dose (µSv/h). z: (B,T,V); xc: (B,C); xb_: (B,44); n: (B,)"""
     with torch.no_grad():
-        out = net[key](f32(xb_)).squeeze(-1) if key == "mlp" else net[key](f32(z), f32(xc))
+        out = net[key](f32(xb_)).squeeze(-1) if key.startswith("mlp") else net[key](f32(z), f32(xc))
     return n + out.numpy() * (sd if key != "mlp" else sd) + mu
 
 
@@ -110,8 +121,9 @@ for key, stem in (("flat", "FlatMLP_residual"), ("cnn", "CNN-MLP_residual"), ("t
     print(f"  check {key}: max |diff| vs saved = {np.abs(saved - mine).max():.5f}")
 saved = np.load(wdir / "pred_Transformer_residual.npy")[flight]
 print(f"  check trfw: {np.abs(saved - run('trfw', Z[flight], Xc[flight], Xb[flight], N_ALL[flight])).max():.5f}")
-saved = np.load(bdir / "pred_MLP_residual.npy")[flight]
-print(f"  check mlp: {np.abs(saved - run('mlp', Z[flight], Xc[flight], Xb[flight], N_ALL[flight])).max():.5f}")
+for key, dd in (("mlp", bdir), ("mlp2", b2dir)):
+    saved = np.load(dd / "pred_MLP_residual.npy")[flight]
+    print(f"  check {key}: {np.abs(saved - run(key, Z[flight], Xc[flight], Xb[flight], N_ALL[flight])).max():.5f}")
 
 # ---- timeline (downsample to <= 160 points)
 step = max(1, len(flight) // 160); sel = np.arange(0, len(flight), step)
@@ -183,6 +195,7 @@ out = {
              "storm_peak_kp": 8.3, "storm_label": "9 Sept 2017 flight, morning after a severe geomagnetic storm"},
     "models": [{"key": "nairas", "label": "NAIRAS V3", "params": 0},
                {"key": "mlp", "label": "MLP", "params": params["mlp"]},
+               {"key": "mlp2", "label": MLP2_LABEL, "params": params["mlp2"], "hidden": list(MLP2_HIDDEN)},
                {"key": "flat", "label": "Flat MLP", "params": params["flat"]},
                {"key": "cnn", "label": "CNN–MLP", "params": params["cnn"]},
                {"key": "tcn", "label": "TCN", "params": params["tcn"]},
