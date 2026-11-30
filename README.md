@@ -38,36 +38,41 @@ NAIRAS as an input; all models were retrained without it. The old results are ke
 
 ## Final results (test set, mean ± std over 18 runs = 6 rotations × 3 seeds)
 
-Training time is the mean per run on an Apple M5 laptop GPU (PyTorch 2.8, MPS), including early
+Dropout chosen on validation for every network (2026-11-29): MLP 0.7 (`scripts/mlp_sweep.sh`), Flat MLP, CNN–MLP and TCN 0.7,
+Transformers 0.5 (`scripts/temporal_dropout_sweep.sh`). The earlier dropout-0.3 runs are in `results/temporal_final_d0.3` and
+`results/temporal_final_weighted_d0.3` (gitignored weights; metrics tracked).
+
+Training time is the median per run on an Apple M5 laptop GPU (PyTorch 2.8, MPS), including early
 stopping and an evaluation of all observations after every epoch.
 
 | Model | History | RMSE all (µSv/h) | RMSE A > 15 | Gain vs NAIRAS (all / high) | Parameters | Train time (s) |
 |---|---|---|---|---|---|---|
 | NAIRAS V3 | – | 4.044 ± 0.040 | 6.845 ± 0.277 | — | – | – |
 | XGBoost (K C et al. 2025, cited, static data) | – | 3.671 ± 0.061 | not reported | 9.2% | – | – |
-| MLP, direct (dropout 0.7) | none | 3.761 ± 0.044 | 6.705 ± 0.143 | 7.0% / 2.0% | 13,953 | 3.9 |
-| MLP, dropout 0.1 (before the sweep) | none | 3.740 ± 0.044 | 6.325 ± 0.194 | 7.5% / 7.6% | 13,953 | 2.0 |
-| **MLP (dropout 0.7)** | none | **3.668 ± 0.042** | 6.299 ± 0.171 | **9.3%** / 8.0% | 13,953 | 4.5 |
-| Flat MLP | 1 h | 3.874 ± 0.032 | 6.619 ± 0.161 | 4.2% / 3.3% | 29,569 | 2.7 |
-| Flat MLP | 24 h | 3.909 ± 0.057 | 6.708 ± 0.234 | 3.3% / 2.0% | 56,449 | 1.8 |
-| CNN–MLP | 1 h | 3.686 ± 0.028 | 6.144 ± 0.230 | 8.9% / 10.2% | 6,993 | 3.1 |
-| **CNN–MLP** | **24 h** | **3.667 ± 0.043** | 6.136 ± 0.266 | **9.3%** / 10.4% | 6,993 | 3.3 |
-| TCN | 1 h | 3.678 ± 0.042 | 6.115 ± 0.168 | 9.1% / 10.7% | 8,769 | 6.3 |
-| TCN | 24 h | 3.679 ± 0.049 | 6.168 ± 0.187 | 9.0% / 9.9% | 10,337 | 8.4 |
-| Transformer, direct | 1 h | 3.683 ± 0.034 | 6.268 ± 0.218 | 8.9% / 8.4% | 8,769 | 19.2 |
-| Transformer, direct | 24 h | 3.712 ± 0.054 | 6.417 ± 0.230 | 8.2% / 6.3% | 8,961 | 27.5 |
-| Transformer | 1 h | 3.688 ± 0.041 | 6.284 ± 0.150 | 8.8% / 8.2% | 8,769 | 21.5 |
-| Transformer | 24 h | 3.683 ± 0.050 | 6.325 ± 0.190 | 8.9% / 7.6% | 8,961 | 28.8 |
-| **Transformer, high-dose weight 4** | **1 h** | 3.788 ± 0.080 | **5.551 ± 0.246** | 6.3% / **18.9%** | 8,769 | 21.7 |
-| Transformer, high-dose weight 4 | 24 h | 3.773 ± 0.092 | 5.696 ± 0.249 | 6.7% / 16.8% | 8,961 | 34.4 |
+| MLP, direct (dropout 0.7) | none | 3.761 ± 0.044 | 6.705 ± 0.143 | 7.0% / 2.0% | 13,953 | 3.8 |
+| MLP, dropout 0.1 (before the sweep) | none | 3.740 ± 0.044 | 6.325 ± 0.194 | 7.5% / 7.6% | 13,953 | 1.9 |
+| MLP (dropout 0.7) | none | 3.668 ± 0.042 | 6.299 ± 0.171 | 9.3% / 8.0% | 13,953 | 4.2 |
+| Flat MLP | 1 h | 3.800 ± 0.025 | 6.487 ± 0.174 | 6.0% / 5.2% | 29,569 | 6.0 |
+| Flat MLP | 24 h | 3.873 ± 0.046 | 6.684 ± 0.239 | 4.2% / 2.4% | 56,449 | 2.7 |
+| CNN–MLP | 1 h | 3.649 ± 0.037 | 6.088 ± 0.267 | 9.8% / 11.1% | 6,993 | 4.0 |
+| CNN–MLP | 24 h | 3.640 ± 0.050 | 6.117 ± 0.296 | 10.0% / 10.6% | 6,993 | 3.6 |
+| **TCN** | **1 h** | **3.637 ± 0.042** | 6.077 ± 0.216 | **10.1%** / 11.2% | 8,769 | 7.0 |
+| TCN | 24 h | 3.638 ± 0.038 | 6.069 ± 0.210 | 10.0% / 11.3% | 10,337 | 9.6 |
+| Transformer, direct | 1 h | 3.652 ± 0.032 | 6.158 ± 0.198 | 9.7% / 10.0% | 8,769 | 20.2 |
+| Transformer, direct | 24 h | 3.682 ± 0.055 | 6.339 ± 0.220 | 9.0% / 7.4% | 8,961 | 29.6 |
+| Transformer | 1 h | 3.668 ± 0.038 | 6.188 ± 0.208 | 9.3% / 9.6% | 8,769 | 21.8 |
+| Transformer | 24 h | 3.664 ± 0.041 | 6.273 ± 0.197 | 9.4% / 8.4% | 8,961 | 33.4 |
+| **Transformer, high-dose weight 4** | **1 h** | 3.758 ± 0.075 | **5.546 ± 0.237** | 7.1% / **19.0%** | 8,769 | 26.0 |
+| Transformer, high-dose weight 4 | 24 h | 3.761 ± 0.092 | 5.658 ± 0.253 | 7.0% / 17.3% | 8,961 | 41.7 |
 
-Seed ensembles (average of 3 seeds) lower every model by about 0.03 (Transformer 24 h: 3.643).
+Seed ensembles (average of 3 seeds) lower every model by about 0.02–0.04 (TCN 24 h: 3.621).
 Significance (`results/final/significance.csv`, paired flight bootstrap, 95% intervals):
-residual beats direct for the MLP (−0.09 overall, −0.40 above 15); dropout 0.7 beats 0.1 (−0.04);
-overall the temporal networks **tie** the dropout-0.7 MLP (CNN–MLP 24 h −0.02, CI −0.04 to +0.01), but above
-15 µSv/h the CNN–MLP and TCN beat it (24 h: −0.17, −0.15; 1 h: −0.18, −0.20), the Transformer does not;
-the Flat MLP is worse than every temporal model (−0.25 vs Transformer); 1 h vs 24 h shows no difference;
-the 1-hour weighted Transformer cuts the MLP's high-dose RMSE by 0.81 µSv/h at +0.06 overall.
+residual beats direct for the MLP (−0.09 overall, −0.40 above 15), not clearly for the Transformer (24 h: −0.02, CI −0.05 to +0.01);
+choosing dropout on validation helped every network (MLP −0.04; temporal −0.01 to −0.03);
+with equal tuning every temporal network beats the MLP overall (−0.03 to −0.04, all CIs exclude 0), and above 15 µSv/h
+the CNN–MLP and TCN beat it by 0.19–0.24 (the 24-hour Transformer does not); the Flat MLP is worse than the MLP (+0.20)
+and every temporal model (−0.24 vs Transformer); 1 h vs 24 h shows no difference (TCN 0.00);
+the 1-hour weighted Transformer cuts the MLP's high-dose RMSE by 0.79 µSv/h at +0.05 overall.
 
 **Interactive:** [How the Six Models Differ (tutorial)](https://claude.ai/artifact/H5NE4f65zQJuUqFh45hCSn) ·
 [Flight Dose Lab](https://claude.ai/artifact/X3saE5EHSytJkidqedoo52) ·
@@ -78,7 +83,7 @@ Next steps and open items: [`notes/next_steps.md`](notes/next_steps.md).
 ## MLP architecture sweep (2026-11-29; the report, slides and pages use the chosen MLP)
 
 The no-history MLP had been run with fixed settings (128-64, dropout 0.1), while the temporal networks were
-tuned. `scripts/mlp_sweep.sh` tries 23 widths, depths, dropout rates and weight decays (18 runs each,
+tuned. `scripts/mlp_sweep.sh` tries 20 widths, depths, dropout rates and weight decays (18 runs each,
 selection on **validation** RMSE only); `scripts/mlp_sweep_summary.py` → `results/mlp_sweep/summary.csv`.
 
 | MLP setting | Parameters | Val RMSE | Test RMSE all | Test RMSE A > 15 |
@@ -90,11 +95,12 @@ selection on **validation** RMSE only); `scripts/mlp_sweep_summary.py` → `resu
 | **128-64, dropout 0.7 (chosen; now `results/basic`)** | 13,953 | **3.662** | **3.668 ± 0.042** | 6.299 |
 
 More dropout helped, a bigger network did not. The chosen MLP beats the first MLP (flight bootstrap −0.043,
-95% CI −0.066 to −0.020). Against it, the temporal networks are **no longer significantly better overall**
-(CNN–MLP 24 h −0.015, CI −0.040 to +0.010; TCN, Transformer similar), but the CNN–MLP and TCN **are still better on
-high doses** (24 h: −0.17, CI −0.29 to −0.07; −0.15, CI −0.25 to −0.05), and the weighted Transformer still cuts
-high-dose error (−0.81). All in `results/final/significance.csv`. Since 2026-11-29 `results/basic` holds the
-dropout-0.7 MLP (default of `train_basic.py`) and `results/basic_d0.1` the first one; the Model Zoo shows both.
+95% CI −0.066 to −0.020). Against this MLP the temporal networks at dropout 0.3 looked tied overall, which was unfair:
+they had never been given the same dropout search. `scripts/temporal_dropout_sweep.sh` tries 0.5 and 0.7 (seed 42,
+validation), then runs the chosen settings 18 times: with equal tuning every temporal network beats the MLP overall
+(−0.03 to −0.04) and the CNN–MLP/TCN on high doses (−0.19 to −0.24); see the results table above.
+`results/basic` holds the dropout-0.7 MLP (default of `train_basic.py`), `results/basic_d0.1` the first one; the Model
+Zoo shows both and a live explorer of all 20 MLPs ("Tune the MLP", weights in `poster/zoo/sweep.json`).
 
 ## Data
 

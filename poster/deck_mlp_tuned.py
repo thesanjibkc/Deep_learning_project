@@ -52,7 +52,7 @@ set_runs(shape(S(11), "TextBox 6"),
 set_runs(shape(S(11), "TextBox 11"), "−0.17")
 set_runs(shape(S(11), "TextBox 12"), "µSv/h high-dose error vs the no-history MLP (CNN–MLP, 24 h, 95% CI −0.29 to −0.07); overall a tie")
 S(11).notes_slide.notes_text_frame.text = (
-    "With strong dropout (0.7, chosen on validation from 23 MLP settings) the no-history MLP reaches 3.668, the same as "
+    "With strong dropout (0.7, chosen on validation from 20 MLP settings) the no-history MLP reaches 3.668, the same as "
     "the CNN–MLP, TCN and Transformer overall (CNN–MLP 24 h −0.02, 95% CI −0.04 to +0.01). History still helps on high "
     "doses: CNN–MLP −0.17 and TCN −0.15 (24 h), −0.18 and −0.20 (1 h); the Transformer does not. The Flat MLP is worst "
     "among networks: same history, no time order, more parameters. 1-hour and 24-hour windows give the same error.")

@@ -41,9 +41,10 @@ of dose rates above 15~$\mu$Sv/h and cannot tell from its own estimate which
 flights will receive high doses. We train neural networks, including a
 Transformer, to learn a correction to NAIRAS from the aircraft's position and
 the recent history of solar and geomagnetic conditions. On unseen flights,
-the networks reduce the NAIRAS error by about 9\%; a well-regularized
-network without history does as well overall, history helps on high doses,
-and weighting high-dose errors cuts the error above 15~$\mu$Sv/h by 19\%.
+the networks reduce the NAIRAS error by up to 10\%. With equal
+regularization, reading the history beats a network without it, slightly
+overall and clearly on high doses, and weighting high-dose errors cuts the
+error above 15~$\mu$Sv/h by 19\%.
 \end{abstract}
 
 %%%%%%%%% BODY TEXT
@@ -229,14 +230,14 @@ notion of time order; it isolates the value of temporal structure.
 
 \textbf{MLP and static models.} A current-time MLP (hidden layers of 128 and
 64 units) sees only the 43 inputs at the observation time and measures what
-the history adds; its dropout (0.7) was chosen among 23 settings on
+the history adds; its dropout (0.7) was chosen among 20 settings on
 validation. The static XGBoost of~\cite{kc2025} is quoted.
 
 \begin{table*}[t]
 \caption{Test RMSE ($\mu$Sv/h), mean $\pm$ standard deviation over 18 runs (six assignments
 $\times$ three seeds), overall and for $A>15$, with 1-hour and 24-hour histories. All networks
 except ``direct'' learn the NAIRAS residual; none receives NAIRAS as input. XGBoost is quoted
-from~\cite{kc2025}. Parameters and mean training time per run (Apple M5 laptop GPU), 1-hour / 24-hour.}
+from~\cite{kc2025}. Parameters and median training time per run (Apple M5 laptop GPU), 1-hour / 24-hour.}
 \label{tab:results}\vspace{3pt}
 \centering\small
 \setlength{\tabcolsep}{4.5pt}
@@ -245,15 +246,15 @@ from~\cite{kc2025}. Parameters and mean training time per run (Apple M5 laptop G
 Model & All & $A>15$ & All & $A>15$ & Parameters & Time (s) \\ \midrule
 NAIRAS V3 (physics) & \multicolumn{4}{c}{$4.044\pm0.040$ \quad $6.845\pm0.277$} & -- & -- \\
 XGBoost, static~\cite{kc2025} & \multicolumn{4}{c}{$3.671\pm0.061$ \quad --} & -- & -- \\
-MLP, direct (no history) & \multicolumn{4}{c}{$3.761\pm0.044$ \quad $6.705\pm0.143$} & 13,953 & 3.9 \\
-MLP, dropout 0.1 (no history) & \multicolumn{4}{c}{$3.740\pm0.044$ \quad $6.325\pm0.194$} & 13,953 & 2.0 \\
-MLP (no history) & \multicolumn{4}{c}{$3.668\pm0.042$ \quad $6.299\pm0.171$} & 13,953 & 4.5 \\ \midrule
-Flat MLP & $3.874\pm0.032$ & $6.619\pm0.161$ & $3.909\pm0.057$ & $6.708\pm0.234$ & 29,569 / 56,449 & 2.7 / 1.8 \\
-CNN--MLP & $3.686\pm0.028$ & $6.144\pm0.230$ & $\mathbf{3.667}\pm0.043$ & $6.136\pm0.266$ & 6,993 & 3.1 / 3.3 \\
-TCN & $3.678\pm0.042$ & $6.115\pm0.168$ & $3.679\pm0.049$ & $6.168\pm0.187$ & 8,769 / 10,337 & 6.3 / 8.4 \\
-Transformer, direct & $3.683\pm0.034$ & $6.268\pm0.218$ & $3.712\pm0.054$ & $6.417\pm0.230$ & 8,769 / 8,961 & 19.2 / 27.5 \\
-Transformer & $3.688\pm0.041$ & $6.284\pm0.150$ & $3.683\pm0.050$ & $6.325\pm0.190$ & 8,769 / 8,961 & 21.5 / 28.8 \\
-Transformer, $w=4$ & $3.788\pm0.080$ & $\mathbf{5.551}\pm0.246$ & $3.773\pm0.092$ & $5.696\pm0.249$ & 8,769 / 8,961 & 21.7 / 34.4 \\
+MLP, direct (no history) & \multicolumn{4}{c}{$3.761\pm0.044$ \quad $6.705\pm0.143$} & 13,953 & 3.8 \\
+MLP, dropout 0.1 (no history) & \multicolumn{4}{c}{$3.740\pm0.044$ \quad $6.325\pm0.194$} & 13,953 & 1.9 \\
+MLP (no history) & \multicolumn{4}{c}{$3.668\pm0.042$ \quad $6.299\pm0.171$} & 13,953 & 4.2 \\ \midrule
+Flat MLP & $3.800\pm0.025$ & $6.487\pm0.174$ & $3.873\pm0.046$ & $6.684\pm0.239$ & 29,569 / 56,449 & 6.0 / 2.7 \\
+CNN--MLP & $3.649\pm0.037$ & $6.088\pm0.267$ & $3.640\pm0.050$ & $6.117\pm0.296$ & 6,993 & 4.0 / 3.6 \\
+TCN & $\mathbf{3.637}\pm0.042$ & $6.077\pm0.216$ & $3.638\pm0.038$ & $6.069\pm0.210$ & 8,769 / 10,337 & 7.0 / 9.6 \\
+Transformer, direct & $3.652\pm0.032$ & $6.158\pm0.198$ & $3.682\pm0.055$ & $6.339\pm0.220$ & 8,769 / 8,961 & 20.2 / 29.6 \\
+Transformer & $3.668\pm0.038$ & $6.188\pm0.208$ & $3.664\pm0.041$ & $6.273\pm0.197$ & 8,769 / 8,961 & 21.8 / 33.4 \\
+Transformer, $w=4$ & $3.758\pm0.075$ & $\mathbf{5.546}\pm0.237$ & $3.761\pm0.092$ & $5.658\pm0.253$ & 8,769 / 8,961 & 26.0 / 41.7 \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -272,9 +273,9 @@ where $\ell_\delta$ is the Huber function with $\delta=1$, quadratic for
 small errors and linear for large ones; we use $w=4$. All other models
 minimize the mean squared error. We use AdamW (learning rate $10^{-3}$,
 $5\times10^{-4}$ for Transformers), batches of 512, and early stopping on
-validation RMSE; temporal networks use weight decay 0.01, dropout 0.3,
-patience 10 and gradient clipping at norm 1, chosen on one train--validation
-assignment, and the MLP $10^{-4}$, 0.7 and 15.
+validation RMSE. Temporal networks use weight decay 0.01, patience 10, and
+gradient clipping at norm 1, the MLP $10^{-4}$ and 15; dropout, chosen on
+validation, is 0.7 (0.5 for Transformers).
 
 \subsection{Evaluation and Analysis Methods}
 \label{sec:protocol}
@@ -313,7 +314,7 @@ Code to reproduce all results:
 \includegraphics[width=0.88\linewidth]{best.pdf}
 \caption{NAIRAS V3 and the best models against ARMAS on unseen flights
 (three-seed ensembles). (a--c) Predicted versus measured dose for NAIRAS,
-the best overall model (CNN--MLP, 24-hour history), and the best high-dose model
+the best overall model (TCN, 1-hour history), and the best high-dose model
 (Transformer, 1-hour history, $w=4$), both residual models shown as
 $\hat{A}=N+f_\theta$ (Eq.~\eqref{eq:residual}); color, observations per
 cell; dashed, perfect agreement; dotted, 15~$\mu$Sv/h. (d) Median error
@@ -332,12 +333,12 @@ Bold: the 95\% interval excludes zero.}
 \begin{tabular}{lcc}\toprule
 Comparison (what changes) & All & $A>15$ \\ \midrule
 Residual vs direct MLP (target only) & $\mathbf{-0.09}$ & $\mathbf{-0.40}$ \\
-Residual vs direct Transformer, 24\,h & $-0.03$ & $-0.09$ \\
-MLP dropout 0.7 vs 0.1 (regularization) & $\mathbf{-0.04}$ & $-0.01$ \\
-CNN--MLP 24\,h vs MLP (history) & $-0.02$ & $\mathbf{-0.17}$ \\
-Transformer vs Flat MLP, 24\,h (structure) & $\mathbf{-0.25}$ & $\mathbf{-0.40}$ \\
-Transformer 24\,h vs 1\,h (window) & $0.00$ & $+0.04$ \\
-Weighted vs unweighted Transformer, 24\,h & $\mathbf{+0.08}$ & $\mathbf{-0.64}$ \\
+Residual vs direct Transformer, 24\,h & $-0.02$ & $-0.07$ \\
+Dropout 0.7 vs 0.1, MLP (regularization) & $\mathbf{-0.04}$ & $-0.01$ \\
+TCN 24\,h vs MLP (history) & $\mathbf{-0.04}$ & $\mathbf{-0.24}$ \\
+Transformer vs Flat MLP, 24\,h (structure) & $\mathbf{-0.24}$ & $\mathbf{-0.44}$ \\
+TCN 24\,h vs 1\,h (window) & $0.00$ & $-0.01$ \\
+Weighted vs unweighted Transformer, 24\,h & $\mathbf{+0.09}$ & $\mathbf{-0.62}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -346,41 +347,39 @@ Weighted vs unweighted Transformer, 24\,h & $\mathbf{+0.08}$ & $\mathbf{-0.64}$ 
 Table~\ref{tab:results} reports test errors and Table~\ref{tab:ablation} the
 paired comparisons. All networks beat NAIRAS. With identical inputs, learning
 the correction beats learning the dose for the MLP ($-0.09$, 95\% interval
-$[-0.12,-0.06]$; $-0.40$ above 15~$\mu$Sv/h) and, just short of
-significance, for the 24-hour Transformer ($-0.03$, $[-0.05,0.00]$).
-Raising the MLP's dropout from 0.1 to 0.7 lowered its error by 0.04
-($[-0.07,-0.02]$); wider or deeper MLPs did worse. The temporal networks
-reach 3.67--3.69~$\mu$Sv/h, about 9\% below NAIRAS, and so does the MLP
-(3.668): overall, history adds no significant gain (CNN--MLP 24\,h $-0.02$,
-$[-0.04,0.01]$), but above 15~$\mu$Sv/h the CNN--MLP and TCN beat the MLP
-($-0.15$ to $-0.20$ with either history), the Transformer does not. The best, the CNN--MLP
-(3.667), matches the static XGBoost of~\cite{kc2025} (3.671; own protocol,
-so no claim). The Flat MLP, which sees the same
-history without time order, is significantly worse than every temporal
-network ($-0.25$ for the Transformer): \emph{how} the history is read matters
-more than having it. The 1-hour and 24-hour histories give the same error
-($0.00$, $[-0.02,0.02]$), and all temporal networks need only 7--10
+$[-0.12,-0.06]$; $-0.40$ above 15~$\mu$Sv/h), not clearly for the
+Transformer ($-0.02$, $[-0.05,0.01]$). Regularization mattered for every
+network: dropout chosen on validation lowered the error of the MLP by 0.04
+and of the temporal networks by 0.01--0.03, while wider or deeper MLPs did
+worse. With equal tuning, the CNN--MLP, TCN, and Transformer beat the MLP by
+0.03--0.04 overall with either history (all intervals exclude zero), and the
+CNN--MLP and TCN by 0.19--0.24 above 15~$\mu$Sv/h. The best, the TCN
+(3.637, $-10$\%), is close to the static XGBoost~\cite{kc2025} (3.671; own protocol). The Flat MLP, which
+sees the same history without time order, is worse than the MLP ($+0.20$)
+and every temporal network ($-0.24$ for the Transformer): \emph{how} the
+history is read matters more than having it. The 1-hour and 24-hour
+histories give the same error ($0.00$ for the TCN), and all temporal networks need only 7--10
 thousand parameters and seconds of training (Appendix Fig.~\ref{fig:curves}).
 
 
 
 \textbf{High doses.} Unweighted networks gain only 8--11\% above
 15~$\mu$Sv/h. The weighted loss of Eq.~\eqref{eq:huber} lowers the high-dose
-RMSE to 5.55 (1-hour) and 5.70 (24-hour), 19\% and 17\% below NAIRAS, and the
+RMSE to 5.55 (1-hour) and 5.66 (24-hour), 19\% and 17\% below NAIRAS, and the
 1-hour weighted Transformer lowers the high-dose RMSE of the MLP by
-0.81~$\mu$Sv/h ($[-0.92,-0.71]$) at a cost of $+0.06$ overall
+0.79~$\mu$Sv/h ($[-0.90,-0.69]$) at a cost of $+0.05$ overall
 ($[0.02,0.09]$). Fig.~\ref{fig:best} shows why the gain is partial: above
 15~$\mu$Sv/h NAIRAS underpredicts 89\% of observations (median error
-$+4.8$~$\mu$Sv/h), the CNN--MLP 85\% ($+3.7$), and the weighted Transformer
-73\% ($+2.5$).
+$+4.8$~$\mu$Sv/h), the TCN 84\% ($+3.7$), and the weighted Transformer
+72\% ($+2.5$).
 
 \subsection{Which Inputs and Whose History Matter}
 \label{sec:attention}
 For the 24-hour Transformer, shuffling raises RMSE most for altitude
-($+0.40$~$\mu$Sv/h), shielding ($+0.38$; $+0.50$ above 15~$\mu$Sv/h), and
-neutron monitors ($+0.22$); other groups add at most $0.04$ (Appendix
+($+0.47$~$\mu$Sv/h), shielding ($+0.42$; $+0.63$ above 15~$\mu$Sv/h), and
+neutron monitors ($+0.22$); other groups add at most $0.06$ (Appendix
 Figs.~\ref{fig:residual}a,~\ref{fig:features}). Flattening all histories
-raises RMSE by $0.035$ in every assignment; the solar wind contributes most ($+0.03$). Flattening the
+raises RMSE by $0.033$, most from the solar wind ($+0.03$). Flattening the
 neutron-monitor history changes little, but swapping its past adds $0.21$:
 the model reads their \emph{level}, not their trend. The 1-hour model behaves
 alike (Figs.~\ref{fig:residual1h},~\ref{fig:features1h}); occlusion confirms both findings (Figs.~\ref{fig:occlusion},~\ref{fig:occlmodels}). Without any storm
@@ -388,23 +387,21 @@ label, attention focused on the hours of a storm's Kp peak
 (Fig.~\ref{fig:attention}).
 
 \textbf{What causes the remaining error.} The aircraft explains 15\% of the
-NAIRAS error variance and the year 9\%; after the correction, 5\% and 3\%,
-with altitude, shielding, and storm level under 1\%. Instead, 83\% lies
+NAIRAS error variance and the year 9\%; after the correction, 4\% and 3\%,
+with altitude, shielding, and storm level under 1\%. Instead, 85\% lies
 within flights, from minute to minute (Appendix Fig.~\ref{fig:residual}b,c),
-and the aircraft share stays above chance (3\%) in five of six assignments,
+and the aircraft share stays above chance (2\%) in five of six assignments,
 pointing to differences between instruments.
 
 \section{Conclusions}
 \label{sec:conclusions}
-First, starting from physics pays: the residual beat the dose as target,
-clearly for the MLP, narrowly for the Transformer. Second, regularization
-mattered more than architecture: a strongly regularized no-history MLP matched
-the temporal networks overall; history helped only at high doses and only
-with temporal structure. Third, altitude,
-shielding, and the neutron-monitor level drive the correction. Fourth,
+First, starting from physics pays for the MLP. Second, regularization mattered for every network; with
+equal tuning, history read in time order helps, slightly overall and clearly
+on high doses, and read without order it hurts. Third, altitude, shielding, and
+neutron-monitor level drive the correction. Fourth,
 weighting high doses cut their error by up to 19\% at a small overall cost,
 yet all models underpredict the highest doses. Most remaining error is
-within-flight variability plus an instrument effect, motivating
+within-flight noise plus an instrument effect, motivating
 per-instrument calibration and ensemble uncertainty~\cite{lakshminarayanan2017}.
 
 \clearpage
@@ -464,20 +461,21 @@ peak roughly 12--17~h before the observation.
 \textbf{Which variable, which hour, and whose history.}
 Fig.~\ref{fig:features} breaks the importance down further. Shuffling single
 variables (a) shows GPS and barometric altitude, geomagnetic latitude, and
-cutoff rigidity as the strongest, followed by the Newark neutron monitor;
+cutoff rigidity as the strongest, followed by geomagnetic longitude and the
+Newark neutron monitor;
 shuffling a single variable overstates inputs that have a close twin (the two
 altitudes), which the group shuffle of Fig.~\ref{fig:residual}a avoids.
 Shuffling any single hour (b) changes the error by less than
-0.002~$\mu$Sv/h because neighboring hours are redundant. Panel (c) separates
+0.003~$\mu$Sv/h because neighboring hours are redundant. Panel (c) separates
 the past from the present, as described in Sec.~\ref{sec:attention}.
 
 \textbf{The 1-hour models.} Figs.~\ref{fig:residual1h}
 and~\ref{fig:features1h} repeat both analyses for the 1-hour Transformer.
-The same inputs dominate, with shielding ($+0.46$) slightly ahead of altitude
-($+0.45$) and neutron monitors third ($+0.23$). Its 55-minute history barely
-matters when flattened ($+0.008$), because most variables hardly change within
-an hour, but swapping the neutron-monitor past still raises RMSE by $0.20$.
-After its correction 85\% of the remaining error variance lies within
+The same inputs dominate, with shielding ($+0.56$) slightly ahead of altitude
+($+0.53$) and neutron monitors third ($+0.21$). Its 55-minute history barely
+matters when flattened ($+0.006$), because most variables hardly change within
+an hour, but swapping the neutron-monitor past still raises RMSE by $0.18$.
+After its correction 86\% of the remaining error variance lies within
 flights, and the aircraft explains 3\% (chance level 2\%).
 
 \textbf{Occlusion and learning curves.} Following our preliminary report, we
@@ -485,18 +483,18 @@ also \emph{occlude} inputs: an input is replaced by its training mean (zero
 after standardization) and the change in test RMSE is recorded; positive values
 mean the model is worse without it. For the residual Transformer
 (Fig.~\ref{fig:occlusion}), GPS and barometric altitude, geomagnetic latitude,
-and cutoff rigidity matter most with both histories ($+0.71$, $+0.46$, $+0.19$,
-and $+0.08$~$\mu$Sv/h with 24 hours). Occluding a single time step changes the
-overall RMSE by less than 0.006~$\mu$Sv/h but raises the high-dose error at
+and cutoff rigidity matter most with both histories ($+0.81$, $+0.55$, $+0.20$,
+and $+0.09$~$\mu$Sv/h with 24 hours). Occluding a single time step changes the
+overall RMSE by less than 0.004~$\mu$Sv/h but raises the high-dose error at
 every step, and the variable-by-hour map shows the neutron monitors
 contributing at every hour, consistent with the model reading their level.
 Across models (Fig.~\ref{fig:occlmodels}), the MLP, CNN--MLP, TCN, and
 Transformer rely on the same inputs, whereas the Flat MLP relies on none
 strongly, and only the TCN depends on the last time step, which carries its
 summary. Fig.~\ref{fig:curves} shows the validation RMSE of every model per
-epoch on one assignment and the best epoch in all 18 runs: the 24-hour Flat
-MLP is best after one to three epochs and then overfits, while the
-Transformers improve for about a dozen epochs.
+epoch on one assignment and the best epoch in all 18 runs: the Flat MLP's training
+error keeps falling while its validation error stalls, and the Transformers
+improve for about 15 epochs.
 
 \textbf{What the correction uses and what causes the remaining error.}
 Fig.~\ref{fig:residual} supports Sec.~\ref{sec:attention}: panel (a) is the
@@ -630,7 +628,7 @@ epoch of all 18 runs per model (circles, 1-hour; squares, 24-hour; bars, medians
 \caption{Training dynamics with the 24-hour history (P1 train, P2
 validation, one seed). (a) Training (dashed) and validation (solid) RMSE per
 epoch: the Flat MLP memorizes the training data while the Transformer's
-validation error improves until epoch 8 (dotted line). (b) Attention of the
+validation error improves until epoch 11 (dotted line). (b) Attention of the
 Transformer's summary token over the 24 hours before the 9 September 2017
 flight, at every epoch (dotted line: best epoch). (c) Attention at the best
 epoch (bars) with the Kp index (line): the weight concentrates where Kp peaked

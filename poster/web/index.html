@@ -303,11 +303,11 @@ function drawAtt(){
 /* ---------- Play 4 ---------- */
 function drawCards(){
   const C=[["Cutoff rigidity (Rc)","How strong Earth's magnetic shield is at a place","The minimum momentum per charge a cosmic ray needs to get through. Near 0 GV at the poles, above 10 GV near the equator."],
-    ["Residual learning","What does the network actually predict?","The correction r = ARMAS − NAIRAS. Final estimate = NAIRAS + r. NAIRAS is not an input. With the same inputs, it beat predicting ARMAS directly: clearly for the MLP, narrowly for the Transformer."],
+    ["Residual learning","What does the network actually predict?","The correction r = ARMAS − NAIRAS. Final estimate = NAIRAS + r. NAIRAS is not an input. With the same inputs, it beat predicting ARMAS directly for the MLP; for the Transformer the difference was not significant."],
     ["Token","What one input step is in our Transformer","The 35 space-weather readings at one moment. The 1-hour model sees 12 tokens, the 24-hour model 24."],
     ["Attention","How the model picks important moments","Each token scores every other (query · key), softmax turns scores into weights that sum to 1, and the model takes the weighted average."],
     ["Solar modulation","Why a quiet Sun means more dose","An active Sun's solar wind pushes galactic cosmic rays away. When the Sun is quiet, about 10% more reach Earth."],
-    ["Overfitting","Why bigger models did worse","They memorise the few hundred training flights. Smaller models with dropout and weight decay generalised better: with 70% dropout even the no-history MLP matched the temporal networks overall."],
+    ["Overfitting","Why bigger models did worse","They memorise the few hundred training flights. Smaller models with dropout and weight decay generalised better. Choosing dropout on validation improved every network; the CNN–MLP and TCN still beat the no-history MLP, most on high doses."],
     ["Flight-separated split","Why we never split by row","Neighbouring rows of one flight are near copies. Keeping each flight in one partition means the test really is unseen flights."],
     ["Lead–lag","What the 24-hour window can catch","Geomagnetic activity about 15 hours earlier relates to the NAIRAS error more than activity at the flight time."]];
   const host=$("#cards");

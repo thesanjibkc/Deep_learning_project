@@ -6,7 +6,7 @@ Saves results/tracking/tracking.npz with, for every epoch:
       averaged over high-dose validation flights, and for the Sept 9 2017 storm flight
   - Transformer: full 25x25 attention matrix (layer 1) for the storm flight
   - Flat MLP: first-layer weight strength for each (hour, variable) input
-Uses the final regularized setting (width 16, dropout 0.3, weight decay 0.01).
+Uses the final regularized setting (width 16, weight decay 0.01; dropout 0.5 Transformer, 0.7 Flat MLP, chosen on validation).
 """
 import sys
 from pathlib import Path
@@ -51,7 +51,7 @@ def rmse(model):
 
 
 for name, cls in (("flat", FlatMLP), ("trf", Transformer)):
-    model = cls(24, 35, cur.shape[1], width=16, p=0.3).to(dev)
+    model = cls(24, 35, cur.shape[1], width=16, p=0.5 if name == "trf" else 0.7).to(dev)   # dropout chosen on validation
     opt = torch.optim.AdamW(model.parameters(), lr=5e-4 if name == "trf" else 1e-3, weight_decay=0.01)
     curve, att_hi, att_storm, mat_storm, wmap = [], [], [], [], []
 

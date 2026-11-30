@@ -37,10 +37,12 @@ Figures must look like a CVPR paper (no titles inside images; the caption explai
 ```bash
 for s in 42 1 2; do for r in 123 132 213 231 312 321; do python3 train_basic.py --rotation $r --seed $s; done; done   # MLP, dropout 0.7
 # first MLP for comparison: same loop with --dropout 0.1 --out results/basic_d0.1 ; sweep: bash scripts/mlp_sweep.sh
+# temporal dropout search (seed 42, validation): bash scripts/temporal_dropout_sweep.sh
 bash scripts/run_final.sh          # temporal models, 1 h + 24 h, + high-dose weighted Transformer (~1 h on an M5 laptop)
 bash scripts/run_analysis.sh       # stats, importance, history flattening, occlusion, tracking, all figures, web exports
 python3 poster/deck_add_interpretation.py && python3 poster/deck_update_results.py && python3 poster/deck_update_retrain.py \
-  && python3 poster/deck_fix_claims.py && python3 poster/deck_polish.py && python3 poster/deck_mlp_tuned.py   # patch the slides in place (this order)
+  && python3 poster/deck_fix_claims.py && python3 poster/deck_polish.py && python3 poster/deck_mlp_tuned.py \
+  && python3 poster/deck_retuned.py   # patch the slides in place (this order)
 ```
 Key code: `src/data.py` (loading, splits, scaler), `src/models.py` (Flat MLP, CNN–MLP, TCN, Transformer),
 `train_basic.py` (MLPs), `train_temporal.py`, `src/final_stats.py` (seed ensembles + flight bootstrap),
@@ -71,10 +73,11 @@ Republishing from a new session: the Artifact tool requires reading the live ver
 read only a few lines of the saved copy, then republish the local build.
 
 ## Headline results (no NAIRAS input; 18-run means, test RMSE in µSv/h)
-NAIRAS 4.044 · MLP direct 3.761 · MLP 3.668 (dropout 0.7; was 3.740 at 0.1) · best overall **CNN–MLP 24 h 3.667 (−9.3%)** ·
-best high dose **weighted Transformer 1 h 5.551 above 15 µSv/h (−19%)** · Flat MLP worst network (3.87–3.91).
-Residual vs direct MLP (same inputs): −0.09 overall, −0.40 high dose (significant). 1 h vs 24 h: no difference.
-History vs the dropout-0.7 MLP: tie overall (−0.02, n.s.); better on high doses for CNN–MLP/TCN (−0.15 to −0.20), not the Transformer.
+NAIRAS 4.044 · MLP direct 3.761 · MLP 3.668 · best overall **TCN 1 h 3.637 (−10.1%)** (CNN–MLP/TCN 3.64–3.65) ·
+best high dose **weighted Transformer 1 h 5.546 above 15 µSv/h (−19%)** · Flat MLP worst network (3.80–3.87).
+Dropout chosen on validation for every network (2026-11-29): MLP, Flat MLP, CNN–MLP, TCN 0.7; Transformers 0.5 (was 0.3; old runs in `*_d0.3`).
+Residual vs direct: MLP −0.09 overall, −0.40 high dose (significant); Transformer −0.02 (n.s.). 1 h vs 24 h: no difference.
+History vs MLP (equal tuning): −0.03 to −0.04 overall for every temporal network (significant); high dose −0.19 to −0.24 (CNN–MLP, TCN).
 Remaining error: 83% within flights; aircraft 5% (chance 3%) → instrument effect.
 Old results (NAIRAS as input) are kept locally in `results_with_nairas_input/` (gitignored) for comparison.
 

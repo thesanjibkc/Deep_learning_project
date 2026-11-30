@@ -38,6 +38,9 @@ for c, w in (("5M", "1 h"), ("1H", "24 h")):
                       ("Transformer_residual", "Transformer"), ("Transformer_direct", "Transformer direct")):
         MODELS[f"{lab}, {w}"] = (f"results/temporal_final/{c}", stem)
     MODELS[f"Transformer + high-dose weight, {w}"] = (f"results/temporal_final_weighted/{c}", "Transformer_residual")
+    for stem, lab in (("CNN-MLP_residual", "CNN–MLP"), ("TCN_residual", "TCN"), ("Transformer_residual", "Transformer")):
+        MODELS[f"{lab} (dropout 0.3), {w}"] = (f"results/temporal_final_d0.3/{c}", stem)   # before the dropout search
+    MODELS[f"Transformer + high-dose weight (dropout 0.3), {w}"] = (f"results/temporal_final_weighted_d0.3/{c}", "Transformer_residual")
 
 
 def ens(model, rot):
@@ -113,6 +116,13 @@ tests = [
     ("MLP (no history)", "MLP, dropout 0.1 (no history)"), ("TCN, 1 h", "MLP (no history)"),
     ("CNN–MLP, 1 h", "MLP (no history)"), ("Transformer, 1 h", "MLP (no history)"),
     ("MLP, dropout 0.1 (no history)", "MLP direct, dropout 0.1 (no history)"),
+    ("TCN, 24 h", "NAIRAS V3"), ("TCN, 1 h", "NAIRAS V3"), ("CNN–MLP, 24 h", "Transformer, 24 h"),
+    ("Transformer, 1 h", "Transformer direct, 1 h"), ("Transformer + high-dose weight, 1 h", "Transformer, 1 h"),
+    ("CNN–MLP, 24 h", "CNN–MLP, 1 h"), ("TCN, 24 h", "TCN, 1 h"), ("Flat MLP, 24 h", "MLP (no history)"),
+    ("CNN–MLP, 24 h", "CNN–MLP (dropout 0.3), 24 h"), ("TCN, 24 h", "TCN (dropout 0.3), 24 h"),
+    ("Transformer, 24 h", "Transformer (dropout 0.3), 24 h"), ("CNN–MLP, 1 h", "CNN–MLP (dropout 0.3), 1 h"),
+    ("TCN, 1 h", "TCN (dropout 0.3), 1 h"), ("Transformer, 1 h", "Transformer (dropout 0.3), 1 h"),
+    ("Transformer + high-dose weight, 1 h", "Transformer + high-dose weight (dropout 0.3), 1 h"),
 ]
 S = pd.DataFrame([compare(m, r, g) for m, r in tests for g in ("all", "high")])
 S.to_csv(OUT / "significance.csv", index=False)

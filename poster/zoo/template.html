@@ -103,6 +103,13 @@ dl{margin:10px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:6px 14
 @keyframes miniSlide{from{transform:translateX(0)}to{transform:translateX(152px)}}
 .mini-win{animation:miniSlide 3.2s steps(19) infinite}
 @media (max-width:760px){.scrollx svg{min-width:720px}.brow{grid-template-columns:130px minmax(0,1fr) 40px}.res .r{grid-template-columns:110px minmax(0,1fr) 84px}}
+#sweep table{border-collapse:collapse;width:100%;font-size:14px;min-width:640px}
+#sweep th,#sweep td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+#sweep th:first-child,#sweep td:first-child{text-align:left}
+#sweep tbody tr{cursor:pointer}#sweep tbody tr:hover{background:var(--soft)}
+#sweep tr[aria-selected="true"]{background:var(--amber-soft)}
+#sweep .tag{font-size:11.5px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;background:var(--teal-soft);color:var(--teal)}
+#sweep .tag.old{background:var(--soft);color:var(--muted)}
 footer{display:grid;gap:6px;color:var(--muted);font-size:13.5px;overflow-wrap:anywhere}
 body{overflow-wrap:break-word}
 </style>
@@ -122,6 +129,7 @@ body{overflow-wrap:break-word}
       <a href="#race"><b>1 · Race</b><span>Watch every model follow the flight.</span></a>
       <a href="#inside"><b>2 · Run a model</b><span>Step through one live, and edit its inputs.</span></a>
       <a href="#game"><b>3 · Beat them</b><span>Guess the dose. Who is closest?</span></a>
+      <a href="#sweep"><b>4 · Tune the MLP</b><span>20 versions of one network: size, depth, dropout.</span></a>
     </div>
   </section>
 
@@ -229,6 +237,21 @@ body{overflow-wrap:break-word}
     </div>
   </section>
 
+  <section class="panel" id="sweep" aria-labelledby="h-sweep">
+    <header>
+      <div class="eyebrow">Play 4</div>
+      <h2 id="h-sweep">Tune the MLP yourself</h2>
+      <p>We trained 20 versions of the no-history MLP, each 18 times: smaller, wider, deeper, with less or more dropout. The one with the lowest error on the <b>validation</b> flights became "the MLP"; test flights were never used to choose. Click any row to run that network live on the race flight.</p>
+    </header>
+    <div class="scrollx"><svg id="swdots" viewBox="0 0 900 300" role="img" aria-label="Validation error of the 20 MLP versions against their dropout rate"></svg></div>
+    <p class="note">Each dot is one MLP version (mean of 18 runs). Lower is better. More dropout helps until 0.7; bigger networks do not help.</p>
+    <div class="row"><button class="pri" id="swload">Load the 20 networks (2.3 MB) and run the selected one</button><span class="note" id="swstatus"></span></div>
+    <div class="scrollx"><svg id="swline" viewBox="0 0 900 300" role="img" aria-label="Measured dose, NAIRAS, the chosen MLP and the selected MLP along the race flight"></svg></div>
+    <div class="callout" id="swread">Pick a row below, then load the networks to run it.</div>
+    <div class="scrollx"><table id="swtable"><thead><tr><th>Layers</th><th>Dropout</th><th>Weight decay</th><th>Parameters</th><th>Validation</th><th>Test, all</th><th>Test, above 15</th><th>Race flight</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">Errors are RMSE in µSv/h. Validation and test: mean of 18 runs (6 train/validation/test assignments × 3 seeds). Race flight: the seed-42 network on this one flight, computed live in your browser (half-precision weights; within 0.006 µSv/h of PyTorch).</p>
+  </section>
+
   <footer>
     <p id="foot1"></p>
     <p>Every model here is a single trained network (seed 42), run live in your browser from its real trained weights (checked against the original PyTorch outputs), on a flight it never saw during training. The flight is one example, not a benchmark: the 18-run results are in the report. Activations and attention show what a network computed, not physical cause.</p>
@@ -237,6 +260,7 @@ body{overflow-wrap:break-word}
 </main>
 
 <script id="data" type="application/json">/*DATA*/</script>
+<script id="sweepmeta" type="application/json">/*SWEEP*/</script>
 <script>
 const D=JSON.parse(document.getElementById("data").textContent);
 const NS="http://www.w3.org/2000/svg",$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -613,7 +637,7 @@ function drawCmp(){
 /* =============== meet the models =============== */
 const INFO={
   nairas:{full:"Physics model",plain:"A physics simulation. It works out the dose from where the aircraft is and conditions in space. No learning.",think:"A weather forecast made from equations.",sees:"its own physics inputs"},
-  mlp:{full:"Multi-Layer Perceptron",plain:"A small stack of layers of simple neurons that mixes numbers together. It only gets the present moment. During training 70% of its neurons are switched off at random each step (dropout), the best of 23 settings tried.",think:"A calculator that only looks at right now.",sees:"position, shield, and the 35 readings right now"},
+  mlp:{full:"Multi-Layer Perceptron",plain:"A small stack of layers of simple neurons that mixes numbers together. It only gets the present moment. During training 70% of its neurons are switched off at random each step (dropout), the best of 20 settings tried.",think:"A calculator that only looks at right now.",sees:"position, shield, and the 35 readings right now"},
   mlp2:{full:"The same MLP, less dropout",plain:"Identical layers, but only 10% of neurons were switched off at random during training (the MLP above: 70%). With so little dropout it memorizes more of the training flights and does worse on new ones.",think:"The same team, but allowed to rely on its stars.",sees:"position, shield, and the 35 readings right now"},
   flat:{full:"MLP fed the whole history",plain:"The same kind of network, but handed all 24 hours as one long list of 840 numbers.",think:"Reading a table by position number, without knowing which cells are neighbours.",sees:"all 24 hours, with no sense of order"},
   cnn:{full:"Convolutional network + MLP",plain:"A small filter slides along the 24 hours looking for local patterns, like a jump in Kp, wherever they occur.",think:"A magnifying glass sliding along a timeline.",sees:"all 24 hours, 3 hours at a time"},
@@ -621,10 +645,10 @@ const INFO={
   trf:{full:"Transformer (attention)",plain:"Each hour is a token. A summary token asks every hour how much it matters (attention) and blends them.",think:"A reader who underlines the important hours.",sees:"all 24 hours, choosing which matter"},
   trfw:{full:"Transformer, trained to care about danger",plain:"The same Transformer, but mistakes on dangerous high-dose moments count four times in training.",think:"A student told the hard questions count more.",sees:"like the Transformer, tuned for high doses"}};
 /* architecture and training settings, from src/models.py, train_basic.py, train_temporal.py (24-hour versions shown) */
-const TEMP_TRAIN=[["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.01"],["Dropout","0.3"],["Batch","512 readings"],["Early stopping","patience 10 epochs"],["Gradient clipping","norm 1"]];
+const TEMP_TRAIN=[["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.01"],["Dropout","0.7 (chosen on validation)"],["Batch","512 readings"],["Early stopping","patience 10 epochs"],["Gradient clipping","norm 1"]];
 const ARCH={
   nairas:[["Type","physics model (no learning)"],["Inputs","position, altitude, conditions in space"]],
-  mlp:[["Input","43 numbers (8 position/shield + 35 space weather now)"],["Layers","43 → 128 → 64 → 1"],["Activation","ReLU"],["Dropout","0.7 (best of 23 settings on validation)"],
+  mlp:[["Input","43 numbers (8 position/shield + 35 space weather now)"],["Layers","43 → 128 → 64 → 1"],["Activation","ReLU"],["Dropout","0.7 (best of 20 settings on validation)"],
        ["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.0001"],["Batch","512 readings"],["Early stopping","patience 15 epochs"],["Output","correction r; dose = NAIRAS + r"]],
   mlp2:[["Input","43 numbers (same as the MLP)"],["Layers","43 → 128 → 64 → 1"],["Activation","ReLU"],["Dropout","0.1"],
        ["Optimizer","AdamW, learning rate 0.001"],["Weight decay","0.0001"],["Batch","512 readings"],["Early stopping","patience 15 epochs"],["Output","correction r; dose = NAIRAS + r"]],
@@ -634,8 +658,8 @@ const ARCH={
   tcn:[["Input layer","1×1 conv: 35 → 16 channels"],["Blocks","4 residual blocks, kernel 3, dilation 1, 2, 4, 8 (causal: past only)"],["Summary","last time step (16)"],
        ["Current branch","8 position/shield → 32 (ReLU)"],["Head","16 + 32 = 48 → 64 → 1"],...TEMP_TRAIN,["Output","correction r"]],
   trf:[["Tokens","24 hours, each 35 readings → 16 numbers, + 1 summary token"],["Positions","learned"],["Encoder","2 pre-norm blocks, 4 attention heads, feed-forward 16 → 32 → 16 (GELU)"],
-       ["Current branch","8 position/shield → 32 (ReLU)"],["Head","16 + 32 = 48 → 64 → 1"],["Optimizer","AdamW, learning rate 0.0005"],...TEMP_TRAIN.slice(1),["Output","correction r"]],
-  trfw:[["Network","same as the Transformer"],["Loss","Huber; errors on readings above 15 µSv/h count 4×"],["Optimizer","AdamW, learning rate 0.0005"],...TEMP_TRAIN.slice(1),["Output","correction r"]]};
+       ["Current branch","8 position/shield → 32 (ReLU)"],["Head","16 + 32 = 48 → 64 → 1"],["Optimizer","AdamW, learning rate 0.0005"],...TEMP_TRAIN.slice(1).map(r=>r[0]==="Dropout"?["Dropout","0.5 (chosen on validation)"]:r),["Output","correction r"]],
+  trfw:[["Network","same as the Transformer"],["Loss","Huber; errors on readings above 15 µSv/h count 4×"],["Optimizer","AdamW, learning rate 0.0005"],...TEMP_TRAIN.slice(1).map(r=>r[0]==="Dropout"?["Dropout","0.5 (chosen on validation)"]:r),["Output","correction r"]]};
 function archBox(k){const d=H("details",{});d.innerHTML=`<summary>Architecture and settings</summary><dl>${(ARCH[k]||[]).map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl>`;return d;}
 function mini(key){
   const svg=el("svg",{viewBox:"0 0 200 64",role:"img","aria-label":"Sketch of how "+M[key].label+" reads the 24 hours"},null),amber=css("--amber"),kp=VM.kp;
@@ -677,8 +701,51 @@ $("#lock").onclick=()=>{if(G.locked)return;G.locked=true;const s=G.cur,g=+$("#gu
   $("#tally").textContent=`After ${G.rounds} round${G.rounds>1?"s":""}: your average error ${f1(G.you/G.rounds)}. Best model ${tl[0][0]} ${f1(tl[0][1])}, NAIRAS ${f1(G.m.nairas/G.rounds)}.`;};
 $("#next").onclick=()=>{G.ix++;newRound();};
 
+/* =============== PLAY 4: the MLP sweep (weights fetched on demand from sweep.json) =============== */
+const SW=JSON.parse(document.getElementById("sweepmeta").textContent).rows;
+let SWD=null,swSel=SW.findIndex(r=>r.chosen);
+function f16(b64){const bin=atob(b64),n=bin.length>>1,o=new Float32Array(n);
+  for(let i=0;i<n;i++){const h=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8),sg=h&0x8000?-1:1,e=(h>>10)&31,f=h&1023;
+    o[i]=e===0?sg*f*Math.pow(2,-24):e===31?(f?NaN:sg*Infinity):sg*Math.pow(2,e-15)*(1+f/1024);}return o;}
+const swArch=r=>"43 → "+r.hidden.join(" → ")+" → 1";
+const swFam=r=>r.hidden.length>2?"deeper (3 layers)":r.hidden[0]>128?"wider":r.hidden[0]<128?"smaller (64 → 32)":"128 → 64";
+const SWCOL={"128 → 64":"--teal","smaller (64 → 32)":"--c-tcn","wider":"--amber","deeper (3 layers)":"--c-cnn"};
+function swForward(w,x){let h=x,i=0;for(;w["net."+(i+3)+".weight"];i+=3)h=lin(h,w["net."+i+".weight"],w["net."+i+".bias"],h.length,w["net."+i+".bias"].length).map(relu);
+  return lin(h,w["net."+i+".weight"],w["net."+i+".bias"],h.length,1)[0];}
+function swDots(){const svg=$("#swdots");svg.innerHTML="";const x0=80,x1=860,y0=62,y1=250,vmin=3.64,vmax=3.82;
+  const X=d=>x0+d/0.7*(x1-x0-40),Y=v=>y1-(v-vmin)/(vmax-vmin)*(y1-y0),ink=css("--ink"),mut=css("--muted");
+  [3.66,3.70,3.74,3.78,3.82].forEach(v=>{el("line",{x1:x0,x2:x1,y1:Y(v),y2:Y(v),stroke:css("--line")},svg);T(svg,x0-8,Y(v)+4,v.toFixed(2),{anchor:"end",size:11,color:mut});});
+  [0,0.1,0.2,0.3,0.4,0.5,0.6,0.7].forEach(d=>T(svg,X(d),y1+18,d.toFixed(1),{anchor:"middle",size:11,color:mut}));
+  T(svg,(x0+x1)/2,y1+40,"dropout rate during training",{anchor:"middle",size:12,color:mut});T(svg,x0-60,y0-16,"validation RMSE (µSv/h)",{size:12,color:mut});
+  Object.entries(SWCOL).forEach(([k,c],i)=>{const lx=x0+120+i*170;el("circle",{cx:lx,cy:14,r:6,fill:css(c)},svg);T(svg,lx+10,18,k,{size:12});});
+  SW.forEach((r,i)=>{const jit=(r.hidden.length>2?6:r.hidden[0]>128?(r.hidden[0]>256?-6:3):r.hidden[0]<128?-3:0)+(r.wd>1e-3?9:0);
+    const c=el("circle",{cx:X(r.dropout)+jit,cy:Y(r.val),r:i===swSel?9:6,fill:css(SWCOL[swFam(r)]),stroke:i===swSel?ink:"none","stroke-width":2,style:"cursor:pointer"},svg);
+    el("title",{},c,`${swArch(r)}, dropout ${r.dropout}${r.wd>1e-3?", weight decay 0.01":""}: validation ${r.val.toFixed(3)}`);c.onclick=()=>swPick(i);
+    if(r.chosen)T(svg,X(r.dropout)+jit-12,Y(r.val)+22,"chosen",{anchor:"end",size:11,bold:true});});}
+function swTable(){const tb=$("#swtable tbody");tb.innerHTML="";SW.forEach((r,i)=>{
+  const tr=H("tr",{"aria-selected":i===swSel,tabindex:0},`<td>${swArch(r)}${r.chosen?'<span class="tag">chosen</span>':""}${r.original?'<span class="tag old">first MLP</span>':""}</td><td>${r.dropout}</td><td>${r.wd}</td><td>${r.params.toLocaleString("en-US")}</td><td>${r.val.toFixed(3)}</td><td>${r.test.toFixed(3)}</td><td>${r.high.toFixed(3)}</td><td>${r.flight.toFixed(2)}</td>`);
+  tr.onclick=()=>swPick(i);tr.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();swPick(i);}};tb.appendChild(tr);});}
+function swPick(i){swSel=i;swTable();swDots();if(SWD)swRun();else $("#swread").textContent=`Selected: ${swArch(SW[i])}, dropout ${SW[i].dropout}. Press Load to run it live on the race flight.`;}
+async function swLoad(){if(SWD)return swRun();const b=$("#swload");b.disabled=true;$("#swstatus").textContent="Loading…";
+  try{const r=await fetch("sweep.json");if(!r.ok)throw new Error(r.status);const j=await r.json();
+    j.models.forEach(m=>{const w={};for(const k in m.w)w[k]=f16(m.w[k].b);m.W=w;});SWD=j;$("#swstatus").textContent="";b.textContent="Run the selected network";b.disabled=false;swRun();}
+  catch(e){$("#swstatus").textContent="The weights file could not be loaded here. Open the public copy at thesanjibkc.github.io/Deep_learning_project/poster/zoo/.";b.disabled=false;}}
+function swRun(){const r=SW[swSel],m=SWD.models.find(x=>x.key===r.key),ch=SWD.models.find(x=>x.key===SW.find(z=>z.chosen).key);
+  const pred=SWD.xb.map((x,i)=>SWD.N[i]+swForward(m.W,Float32Array.from(x))*SWD.ysd+SWD.ymu),chosen=SWD.xb.map((x,i)=>SWD.N[i]+swForward(ch.W,Float32Array.from(x))*SWD.ysd+SWD.ymu);
+  const rm=a=>Math.sqrt(a.reduce((s,v,i)=>s+(v-L.A[i])**2,0)/a.length),dev=Math.max(...pred.map((v,i)=>Math.abs(v-m.line[i])));
+  const svg=$("#swline");svg.innerHTML="";const x0=60,x1=880,y0=20,y1=260,tmax=L.t[L.t.length-1],ymax=Math.ceil(Math.max(...L.A,...pred)/5)*5;
+  const X=t=>x0+t/tmax*(x1-x0),Y=v=>y1-v/ymax*(y1-y0),mut=css("--muted");
+  for(let v=0;v<=ymax;v+=5){el("line",{x1:x0,x2:x1,y1:Y(v),y2:Y(v),stroke:css("--line")},svg);T(svg,x0-8,Y(v)+4,v,{anchor:"end",size:11,color:mut});}
+  for(let h=0;h<=tmax/60;h++)T(svg,X(h*60),y1+18,h+" h",{anchor:"middle",size:11,color:mut});
+  const path=(a,c,w,dash)=>el("path",{d:a.map((v,i)=>(i?"L":"M")+X(L.t[i]).toFixed(1)+","+Y(v).toFixed(1)).join(""),fill:"none",stroke:c,"stroke-width":w,"stroke-dasharray":dash||""},svg);
+  path(L.A,css("--ink"),1.2,"");path(L.N,css("--c-nairas"),1.6,"5 4");path(chosen,css("--teal"),1.8,"");path(pred,css("--amber"),2.4,"");
+  [["measured",css("--ink")],["NAIRAS",css("--c-nairas")],["chosen MLP (dropout 0.7)",css("--teal")],["selected MLP",css("--amber")]].forEach(([n,c],i)=>{el("rect",{x:x0+10+i*190,y:2,width:14,height:4,fill:c},svg);T(svg,x0+28+i*190,8,n,{size:12});});
+  $("#swread").textContent=`Selected: ${swArch(r)}, dropout ${r.dropout}${r.wd>1e-3?", weight decay 0.01":""} (${r.params.toLocaleString("en-US")} parameters). On this flight (all ${D.meta.rows} readings) its error is ${r.flight.toFixed(2)} µSv/h (chosen MLP ${SW.find(z=>z.chosen).flight.toFixed(2)}, NAIRAS ${D.flight_rmse.nairas.toFixed(2)}). Over all 18 runs: validation ${r.val.toFixed(3)}, test ${r.test.toFixed(3)}. One flight can disagree with the 18-run average: that is why the choice uses all validation flights.`;
+  if(dev>0.05)console.warn("sweep forward differs from export by",dev);}
+$("#swload").onclick=swLoad;
+
 /* =============== boot =============== */
-function all(){rebuildVM();buildTL();buildChips();buildTabs();buildStageChips();buildScene(true);drawCmp();editLabels();buildCards();newRound();}
+function all(){rebuildVM();buildTL();buildChips();buildTabs();buildStageChips();buildScene(true);drawCmp();editLabels();buildCards();newRound();swDots();swTable();}
 if(reduce){$("#motionNote").hidden=false;$("#animtoggle").textContent="Animation: off";$("#animtoggle").setAttribute("aria-pressed","false");}
 $("#eA").value=SN[state.snap].alt;$("#eR").value=SN[state.snap].rc;
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change",all);

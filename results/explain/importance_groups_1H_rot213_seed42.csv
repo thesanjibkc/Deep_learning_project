@@ -1,10 +1,10 @@
 group,kind,d_all,d_high
-Altitude,flight (current),0.43874335289001465,0.5004299481709799
-"Geomagnetic shielding (Rc, L, geomag lat/lon)",flight (current),0.34211206436157227,0.5134232838948568
-Neutron monitors,space weather (history),0.19481301307678223,0.11087242762247722
-"Position (lat, lon)",flight (current),0.047454118728637695,0.12096166610717773
-Solar wind,space weather (history),0.029142220815022785,0.001316070556640625
-Energetic particles,space weather (history),0.026029586791992188,0.010113398234049479
-Solar X-rays,space weather (history),0.02052442232767741,0.08045260111490886
-"Solar activity (sunspots, F10.7, polar field)",space weather (history),0.018023331960042317,-0.20757404963175455
-"Geomagnetic indices (Kp, ap, Dst)",space weather (history),-0.0014282067616780598,-0.047193686167399086
+Altitude,flight (current),0.5314318339029948,0.5968438784281412
+"Geomagnetic shielding (Rc, L, geomag lat/lon)",flight (current),0.4283258120218913,0.6992224057515463
+Neutron monitors,space weather (history),0.10224135716756184,0.1598682403564453
+"Position (lat, lon)",flight (current),0.04852954546610514,0.2056293487548828
+"Solar activity (sunspots, F10.7, polar field)",space weather (history),0.033939202626546226,-0.08339436848958333
+Solar wind,space weather (history),0.027208328247070312,0.058768908182779946
+Energetic particles,space weather (history),0.011062701543172201,0.02826515833536784
+Solar X-rays,space weather (history),0.007562398910522461,0.027924060821533203
+"Geomagnetic indices (Kp, ap, Dst)",space weather (history),0.006233056386311849,-0.022492408752441406

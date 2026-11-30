@@ -81,7 +81,7 @@ def fig_nairas():
 # ---------------------------------------------------------------- Fig. 2: NAIRAS vs best models
 def best_predictions():
     d = data("1H"); A = d["A"]
-    models = {"CNN–MLP": ("results/temporal_final/1H", "CNN-MLP_residual"),
+    models = {"TCN": ("results/temporal_final/5M", "TCN_residual"),          # best overall: TCN, 1-hour history
               "Weighted Transformer": ("results/temporal_final_weighted/5M", "Transformer_residual")}
     pred = {}
     for lab, (root, stem) in models.items():

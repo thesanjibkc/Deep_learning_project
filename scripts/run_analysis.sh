@@ -19,6 +19,6 @@ python3 src/plot_best_vs_nairas.py > /dev/null 2>&1 || echo "FAIL plot_best"
 python3 src/paper_figures.py > results/logs/paper_figures.log 2>&1 || echo "FAIL paper_figures"
 python3 src/plot_explain.py > /dev/null 2>&1 || echo "FAIL plot_explain"
 python3 src/export_web.py results/temporal_final > /dev/null 2>&1 && python3 scripts/export_animation.py > /dev/null && python3 poster/animation/build.py > /dev/null 2>&1 || echo "FAIL web/animation"
-python3 scripts/export_model_zoo.py > results/logs/zoo.log 2>&1 && python3 poster/zoo/build.py > /dev/null || echo "FAIL zoo"
+python3 scripts/export_model_zoo.py > results/logs/zoo.log 2>&1 && python3 scripts/export_mlp_sweep.py > results/logs/mlp_sweep_export.log 2>&1 && python3 poster/zoo/build.py > /dev/null || echo "FAIL zoo"
 python3 scripts/export_tutorial.py > results/logs/tutorial.log 2>&1 && python3 poster/models_explained/build.py > /dev/null || echo "FAIL tutorial"
 echo ANALYSIS_DONE

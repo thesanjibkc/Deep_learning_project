@@ -35,7 +35,8 @@ Move a card to "Mastered" once you answer it correctly on 3 reviews in a row.
 | 26 | Where does the remaining error live (within flight / between flights / aircraft), and what does that imply? | 2026-11-26 | 2026-11-27 |
 | 27 | "Rc = −1.0" in the MLP: is shielding negative? What do standardized values mean (give real Rc numbers)? | 2026-11-29 | 2026-11-30 |
 | 28 | What does dropout 0.7 do during training vs at test time, and why can more dropout beat a bigger network? | 2026-11-29 | 2026-11-30 |
-| 29 | The MLP sweep: what won, what is the MLP's test error now, and how did it change the "history helps" claim? | 2026-11-29 | 2026-11-30 |
+| 29 | The MLP sweep: what won, and why did we then also tune dropout for the temporal networks? What changed? | 2026-11-29 | 2026-11-30 |
+| 30 | Does attention tell you which VARIABLE matters? If not, which three tests do? | 2026-11-29 | 2026-11-30 |
 | 8 | Narrow band entirely above zero vs wide band crossing zero: what does each mean for ML? | 2026-11-24 | 2026-11-25 |
 
 ## Answers (cover before reviewing)
@@ -69,7 +70,9 @@ Move a card to "Mastered" once you answer it correctly on 3 reviews in a row.
 
 27. Standardized value = (real − mean) / std. Rc mean 4.05 GV, std 3.36 GV, range 0–13.1 GV: −1.0 means 0.69 GV (weak shield, high latitude), +1.0 means 7.41 GV. Real Rc is never negative; standardizing puts every input on a similar scale.
 28. Training: each step, every neuron is switched off with probability 0.7 (the rest are scaled up by 1/0.3), so no single neuron can be relied on and the network cannot memorize the training flights. Test: all neurons on. A bigger network has more room to memorize; more dropout removes that room, so the 128-64 MLP with 0.7 beat 256-128 and 512-256 with 0.1.
-29. 23 settings × 18 runs, chosen on validation: same 128-64 layers, dropout 0.7. Test RMSE 3.740 → 3.668 (−0.04, significant), equal to the best temporal network (CNN–MLP 3.667). So overall, history adds no significant gain; it still helps on high doses (CNN–MLP −0.17, TCN −0.15 above 15 µSv/h), not for the Transformer. Lesson: tune the baseline as carefully as the new model.
+29. 20 settings × 18 runs, chosen on validation: same 128-64 layers, dropout 0.7; MLP 3.740 → 3.668. That first tied the temporal networks, which were still at dropout 0.3: unfair. After the same dropout search for them (0.7 CNN–MLP/TCN, 0.5 Transformers) every temporal network beats the MLP overall (−0.03 to −0.04) and the CNN–MLP/TCN on high doses (−0.19 to −0.24); best TCN 1 h 3.637. Lesson: tune every model the same way, or the comparison is biased either way.
+
+30. No: each token is one hour holding all 35 variables, so attention picks hours, not variables. Variables: permutation importance (shuffle one variable), occlusion (replace with its mean), and the variable × hour occlusion map. Result: altitude, shielding, neutron-monitor level; only solar-wind history adds beyond its current value.
 
 ## Mastered
 

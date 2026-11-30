@@ -17,10 +17,14 @@ Read `CLAUDE.md` first (rules, pipeline, links). This file is the status and to-
 - Report review (rated ~8/10) → overclaims fixed in report, slides 1/12/16, README, Dose Lab: title now "Temporal Networks";
   weighting "matches the MLP overall" (+0.08 vs unweighted Transformer); residual beats direct clearly for MLP, narrowly for Transformer
 
-## Done (2026-11-29): MLP sweep
-23 MLP settings × 18 runs (`scripts/mlp_sweep.sh`): dropout 0.7 chosen on validation; MLP 3.740 → 3.668, ties the temporal
-networks overall; history helps on high doses (CNN–MLP, TCN). Report (abstract, Table 1 + 2, results, conclusions),
-slides 11/12/13/18 (`poster/deck_mlp_tuned.py`), README, CLAUDE.md, Model Zoo (both MLPs), tutorial, Dose Lab updated.
+## Done (2026-11-29): equal tuning for every network
+1. MLP sweep (20 settings × 18 runs, `scripts/mlp_sweep.sh`): dropout 0.7 chosen on validation; MLP 3.740 → 3.668.
+2. Temporal dropout search (`scripts/temporal_dropout_sweep.sh`, seed 42, validation): 0.7 for Flat MLP, CNN–MLP, TCN;
+   0.5 for the Transformers; then all 18 runs. Old dropout-0.3 runs kept in `results/temporal_final*_d0.3`.
+3. Result: with equal tuning every temporal network beats the MLP overall (−0.03 to −0.04, significant) and the
+   CNN–MLP/TCN on high doses (−0.19 to −0.24). Best overall TCN 1 h 3.637 (−10.1%); weighted Transformer 1 h 5.546 (−19%).
+4. Report, slides (`poster/deck_retuned.py`, error bars on slide 11), README, CLAUDE.md, all pages (Zoo gets a
+   20-MLP sweep explorer, `scripts/export_mlp_sweep.py` → `poster/zoo/sweep.json`), study guide updated.
 
 ## To do (in this order)
 1. **Slides now 18** (added: what the correction relies on; occlusion). Export to PDF from PowerPoint so Claude can check the real render; then check slides 1–18 (they were patched with python-pptx; Claude cannot render them).
