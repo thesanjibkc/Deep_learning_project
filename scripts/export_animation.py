@@ -7,6 +7,7 @@ replaced with the current run.
 """
 import glob
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,10 @@ d["transformer"].update({"train_rmse": R(tc[:, 0], 3), "val_rmse": R(tc[:, 1], 3
                          "attention_matrix_layer1_storm": R(z["trf_mat_storm"], 3)})
 d["flat_mlp"].update({"train_rmse": R(fc[:, 0], 3), "val_rmse": R(fc[:, 1], 3), "weight_share_per_hour": R(wm)})
 d["best_epoch_transformer"] = int(tc[:, 1].argmin())
+sys.path.insert(0, str(ROOT / "src"))
+from data import load, split                       # same split as scripts/track_training.py
+_dd = load("1H"); _m = split(_dd, "P1", "P2", "P3")
+d["transformer"]["n_high_dose_val"] = int((_m["val"] & (_dd["A"] > 15)).sum())
 
 
 def mean_test(root, model, col="rmse_all"):

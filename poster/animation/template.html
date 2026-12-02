@@ -85,6 +85,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
     </div>
   </div>
 
+  <section class="panel" aria-label="Storm flight versus all high-dose moments">
+    <h2>One storm flight vs. all high-dose moments</h2>
+    <div class="key"><span><i style="background:var(--amber)"></i>storm flight, 9 Sept 2017</span><span><i style="background:var(--gray)"></i>average over <b id="nhi"></b> high-dose validation moments (above 15 µSv/h)</span><span>dashed = even spread (1/25)</span></div>
+    <svg id="hi" viewBox="0 0 900 250" role="img" aria-label="Attention per hour for the storm flight and averaged over all high-dose validation moments, at the current epoch"></svg>
+    <p id="hicap" style="font-size:16px;margin:8px 0 4px"></p>
+    <p class="caveat" style="margin:0">Averaging over flights and heads can hide hours that matter for each flight. Occlusion (blank an hour, measure the error above 15 µSv/h; see the report) is the stronger test of which hours matter.</p>
+  </section>
+
   <div class="results">
     <section class="panel" aria-label="Final results overall">
       <h2>Final result: all flights</h2>
@@ -95,7 +103,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-
       <svg id="res2" viewBox="0 0 640 260" role="img" aria-label="Test error for high-dose flights"></svg>
     </section>
   </div>
-  <p class="caveat">Diagram and curves: one training run (train P1, validate P2, seed 42) on one flight. Results: mean of 18 runs (6 data splits × 3 seeds), tested on flights never seen in training. XGBoost is quoted from K C et al., ICDMW 2025 (static model). Attention shows what the model used, not physical cause.</p>
+  <p class="caveat">Diagram and curves: one training run (train P1, validate P2, seed 42); the diagram shows one flight, the curves all training and validation data, the comparison panel all validation moments above 15 µSv/h. Results: mean of 18 runs (6 data splits × 3 seeds), tested on flights never seen in training. XGBoost is quoted from K C et al., ICDMW 2025 (static model). Attention shows what the model used, not physical cause.</p>
 </div>
 
 <script id="data" type="application/json">/*DATA*/</script>
@@ -199,18 +207,41 @@ function drawCurve(){
   el("line",{x1:X(pos),x2:X(pos),y1:y0,y2:y1,stroke:ink,"stroke-width":1,"stroke-opacity":0.35},cv);
 }
 
+/* ---------- storm flight vs. high-dose average ---------- */
+const hiS=$("#hi"), HI=trf.attention_high_dose_avg, ST=trf.attention_storm_flight;
+const hiMax=Math.max(...HI.flat(),...ST.flat());
+$("#nhi").textContent=trf.n_high_dose_val.toLocaleString("en-US");
+function drawHi(){
+  hiS.innerHTML=""; const x0=70,x1=890,y0=12,y1=196, muted=css("--muted"), line=css("--line");
+  const cw=(x1-x0)/T, bw=cw*0.36, top=Math.ceil(hiMax*100)/100, Y=v=>y1-v/top*(y1-y0);
+  for(let v=0;v<=top+1e-9;v+=0.02){el("line",{x1:x0,x2:x1,y1:Y(v),y2:Y(v),stroke:line},hiS);
+    el("text",{x:x0-8,y:Y(v)+4,"text-anchor":"end","font-size":17,fill:muted,"font-family":"IBM Plex Mono"},hiS,v.toFixed(2));}
+  const s=at(ST,pos), h=at(HI,pos);
+  for(let i=0;i<T;i++){const cx=x0+i*cw+cw/2;
+    el("rect",{x:cx-bw-1,y:Y(s[i]),width:bw,height:y1-Y(s[i]),rx:2,fill:css("--amber")},hiS);
+    el("rect",{x:cx+1,y:Y(h[i]),width:bw,height:y1-Y(h[i]),rx:2,fill:css("--gray")},hiS);}
+  el("line",{x1:x0,x2:x1,y1:Y(1/25),y2:Y(1/25),stroke:css("--ink"),"stroke-dasharray":"5 4","stroke-opacity":0.6},hiS);
+  [0,6,12,18,23].forEach(i=>el("text",{x:x0+i*cw+cw/2,y:y1+22,"text-anchor":"middle","font-size":17,fill:muted},hiS,i===23?"flight":(23-i)+" h before"));
+  el("text",{x:x0+5*cw+cw/2,y:y1+44,"text-anchor":"middle","font-size":17,fill:css("--red")},hiS,"storm (Kp ≈ 8)");
+  el("text",{x:14,y:y0+4,"font-size":17,fill:muted},hiS,"weight");
+  const e=Math.floor(pos), se=ST[e], he=HI[e], pk=se.indexOf(Math.max(...se));
+  $("#hicap").textContent = e===0
+    ? "Untrained: both are close to the even spread."
+    : `Epoch ${e}: the storm flight peaks at ${se[pk].toFixed(3)}, ${23-pk} h before the flight. The high-dose average stays between ${Math.min(...he).toFixed(3)} and ${Math.max(...he).toFixed(3)} (even = 0.040): the bump belongs to this flight, not to high dose in general.`;
+}
+
 /* ---------- story ---------- */
 function caption(e){
   const fv=flat.val_rmse, tv=trf.val_rmse;
   if(e===0) return "Untrained. The summary token spreads its attention evenly over all 24 hours.";
   if(e<4) return "Attention is starting to lean toward the hours around the storm, 16 to 18 hours before the flight.";
   if(e<BEST) return `The Transformer keeps improving on unseen flights (${tv[e].toFixed(2)}). The Flat MLP's validation error has stopped falling (${fv[e].toFixed(2)}).`;
-  if(e===BEST) return `Best Transformer epoch. Attention is concentrated on the storm hours. Nobody told the model about storms or Kp.`;
+  if(e===BEST) return `Best Transformer epoch. For this flight, attention is highest on the storm hours, though nobody told the model about storms or Kp. Averaged over all high-dose moments it stays close to even (panel below).`;
   return `The Flat MLP is memorising: training error ${flat.train_rmse[e].toFixed(2)}, but ${fv[e].toFixed(2)} on unseen flights. Early stopping keeps the Transformer from epoch ${BEST}.`;
 }
 function render(){const e=Math.round(pos);
   $("#ep").innerHTML=`Epoch ${Math.floor(pos)}<small>of ${E}</small>`; $("#cap").textContent=caption(Math.floor(pos));
-  $("#scrub").value=Math.floor(pos); drawNet(); drawCurve();}
+  $("#scrub").value=Math.floor(pos); drawNet(); drawCurve(); drawHi();}
 
 /* ---------- results ---------- */
 function bars(host,rows,ref){

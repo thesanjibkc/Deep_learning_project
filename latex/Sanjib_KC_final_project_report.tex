@@ -383,7 +383,7 @@ raises RMSE by $0.033$, most from the solar wind ($+0.03$). Flattening the
 neutron-monitor history changes little, but swapping its past adds $0.21$:
 the model reads their \emph{level}, not their trend. The 1-hour model behaves
 alike (Figs.~\ref{fig:residual1h},~\ref{fig:features1h}); occlusion confirms both findings (Figs.~\ref{fig:occlusion},~\ref{fig:occlmodels}). Without any storm
-label, attention focused on the hours of a storm's Kp peak
+label, attention on one storm flight focused on its Kp peak
 (Fig.~\ref{fig:attention}).
 
 \textbf{What causes the remaining error.} The aircraft explains 15\% of the
@@ -633,6 +633,10 @@ Transformer's summary token over the 24 hours before the 9 September 2017
 flight, at every epoch (dotted line: best epoch). (c) Attention at the best
 epoch (bars) with the Kp index (line): the weight concentrates where Kp peaked
 at 8.3, 16--18~h before the flight; the dashed line is uniform attention.
+Averaged over all 4,983 validation moments above 15~$\mu$Sv/h, the same
+model gives every hour between 0.037 and 0.044 (uniform: 0.040), so the
+peak belongs to this flight; occlusion (Fig.~\ref{fig:occlusion}) is the
+stronger test of which hours matter.
 (d) Share of the Flat MLP's first-layer weight assigned to each hour, which
 stays uniform.}
 \label{fig:attention}
